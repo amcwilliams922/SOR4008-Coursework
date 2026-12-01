@@ -1,0 +1,3293 @@
+---
+title: "SOR4008 Coursework"
+output: html_document
+date: "2026-11-06"
+---
+```{r}
+library(ggplot2)
+```
+
+```{r}
+truealpha=1.5
+truebeta1=2.0
+truebeta2=-1
+truetau=1.0
+```
+
+```{r}
+alphamean=0
+alphavar = 100
+beta1mean=0
+beta1var=100
+beta2mean=0
+beta2var=100
+taushape=0.5
+tauscale=0.5
+```
+
+```{r}
+#data simulation- baseline 50 data points
+set.seed(1111)
+x1<-runif(n=50,min=0,max=10)
+x2<-runif(n=50, min=10,max=20)
+n_baseline=length(x1)
+y<-truealpha+truebeta1*x1+truebeta2*x2+rnorm(n_baseline,0,((1/truetau)))
+data_baseline<-data.frame(y,x1,x2)
+```
+
+
+```{r}
+#data simulation- greater number of data points
+set.seed(1111)
+x1_large<-runif(n=100,min=0,max=10)
+x2_large<-runif(n=100, min=10,max=20)
+n_large=length(x1_large)
+y_large<-truealpha+truebeta1*x1_large+truebeta2*x2_large+rnorm(n_large, 0, ((1/truetau)))
+data_large<-data.frame(y_large,x1_large,x2_large)
+
+```
+
+
+%%% IMPORTANCE SAMPLING %%%
+
+%%% Simulation 1 %%%
+
+```{r}
+K<-100000
+nsamples<- 1000
+
+set.seed(1111)
+
+start_time <- Sys.time()
+
+for (i in 1:nsamples){
+  
+  ##prior generation of K samples
+  alpha_prior<-rnorm(K, mean=0,sd=10)
+  beta1_prior<-rnorm(K,mean=0,sd=10)
+  beta2_prior<-rnorm(K,mean=0, sd=10)
+  tau_prior<-rgamma(K, shape=0.5, scale=0.5)
+ 
+    ###computing the logweights
+  likelihood1_is<-numeric(K)
+  for (j in 1:K){
+    likelihood1_is[j]<-sum(dnorm(y, mean=alpha_prior[j]+beta1_prior[j]*x1+beta2_prior[j]*x2, sd=1/sqrt(tau_prior[j]),log=TRUE))
+  }
+  
+  weight<-exp(likelihood1_is-max(likelihood1_is))/sum(exp(likelihood1_is-max(likelihood1_is)))
+ 
+ 
+   ### pick your parameters with probability weight
+  alpha_params1<-sample(alpha_prior, nsamples, prob=weight,replace=FALSE)
+  beta1_params1<-sample(beta1_prior, nsamples, prob=weight,replace=FALSE)
+  beta2_params1<-sample(beta2_prior, nsamples, prob=weight, replace=FALSE)
+  tau_params1<-sample(tau_prior, nsamples, prob=weight,replace=FALSE)
+}
+
+###save your results
+alpha_is1<-mean(alpha_params1)
+beta1_is1<-mean(beta1_params1)
+beta2_is1<-mean(beta2_params1)
+tau_is1<-mean(tau_params1)
+
+
+end_time <- Sys.time()
+
+time_is1<-end_time - start_time
+```
+
+```{r}
+##plotting the frequency of alpha, beta and tau using hist()
+c1=sum(exp(likelihood1_is)/100000)
+par(mfrow=c(2,2))
+hist(alpha_params1,border='black',col='gray',xlab='red line = true value', main='Posterior of Alpha')
+abline(v = truealpha, col="red" )
+hist(beta1_params1,border='black',col='gray',xlab='red line = true value', main='Posterior of Beta1')
+abline(v = truebeta1, col="red" )
+hist(beta2_params1,border='black',col='gray', xlab='red line = true value', main='Posterior of Beta2')
+abline(v = truebeta2, col="red" )
+hist(tau_params1,border='black',col='gray', xlab='red line = true value', main='Posterior of Tau')
+abline(v = truetau, col="red" )
+```
+```{r}
+#calculating bias
+bias_alpha_is1=alpha_is1-truealpha
+bias_beta1_is1=beta1_is1-truebeta1
+bias_beta2_is1=beta2_is1-truebeta2
+bias_tau_is1=tau_is1-truetau
+
+#calculating S.D.
+sd_alpha_is1=sd(alpha_params1)
+sd_beta1_is1=sd(beta1_params1)
+sd_beta2_is1=sd(beta2_params1)
+sd_tau_is1=sd(tau_params1)
+
+```
+
+%%% Simulation 2 %%%
+
+```{r}
+K<-100000
+nsamples<- 1000
+
+set.seed(1111)
+
+start_time <- Sys.time()
+
+for (i in 1:nsamples){
+  
+  ##prior generation of K samples
+  alpha_prior<-rnorm(K, mean=0,sd=10)
+  beta1_prior<-rnorm(K,mean=0,sd=10)
+  beta2_prior<-rnorm(K,mean=0, sd=10)
+  tau_prior<-rgamma(K, shape=0.5, scale=0.5)
+ 
+    ###computing the logweights
+  likelihood2_is<-numeric(K)
+  for (j in 1:K){
+    likelihood2_is[j]<-sum(dnorm(y_large, mean=alpha_prior[j]+beta1_prior[j]*x1_large+beta2_prior[j]*x2_large, sd=1/sqrt(tau_prior[j]),log=TRUE))
+  }
+   weight<-exp(likelihood2_is-max(likelihood2_is))/sum(exp(likelihood2_is-max(likelihood2_is)))
+ 
+ 
+   ### pick your parameters with probability weight
+  alpha_params2<-sample(alpha_prior, nsamples, prob=weight,replace=FALSE)
+  beta1_params2<-sample(beta1_prior, nsamples, prob=weight,replace=FALSE)
+  beta2_params2<-sample(beta2_prior, nsamples, prob=weight, replace=FALSE)
+  tau_params2<-sample(tau_prior, nsamples, prob=weight,replace=FALSE)
+}
+
+###save your results
+alpha_is2<-mean(alpha_params2)
+beta1_is2<-mean(beta1_params2)
+beta2_is2<-mean(beta2_params2)
+tau_is2<-mean(tau_params2)
+
+
+end_time <- Sys.time()
+
+time_is2<-end_time - start_time
+```
+
+```{r}
+##plotting the frequency of alpha, beta and tau using hist()
+c2=sum(exp(likelihood2_is)/100000)
+par(mfrow=c(2,2))
+hist(alpha_params2,border='black',col='gray',xlab='Red line = true value', main='Posterior of Alpha')
+abline(v = truealpha, col="red" )
+hist(beta1_params2,border='black',col='gray',xlab='Red line = true value', main='Posterior of Beta1')
+abline(v = truebeta1, col="red" )
+hist(beta2_params2,border='black',col='gray', xlab='Red line = true value', main='Posterior of Beta2')
+abline(v = truebeta2, col="red" )
+hist(tau_params2,border='black',col='gray',xlab='Red line= true value', main='Posterior of Tau')
+abline(v = truetau, col="red" )
+
+```
+
+```{r}
+#calculating bias
+bias_alpha_is2=alpha_is2-truealpha
+bias_beta1_is2=beta1_is2-truebeta1
+bias_beta2_is2=beta2_is2-truebeta2
+bias_tau_is2=tau_is2-truetau
+
+#calculating S.D.
+sd_alpha_is2=sd(alpha_params2)
+sd_beta1_is2=sd(beta1_params2)
+sd_beta2_is2=sd(beta2_params2)
+sd_tau_is2=sd(tau_params2)
+```
+
+
+%%% Simulation 3 %%%
+
+```{r}
+K<-100000
+nsamples<- 1000
+
+set.seed(1111)
+
+start_time <- Sys.time()
+
+for (i in 1:nsamples){
+  
+  ##prior generation of K samples
+  alpha_prior<-rnorm(K, mean=0,sd=5)
+  beta1_prior<-rnorm(K,mean=0,sd=5)
+  beta2_prior<-rnorm(K,mean=0, sd=5)
+  tau_prior<-rgamma(K, shape=0.5, scale=0.5)
+ 
+    ###computing the logweights
+  likelihood3_is<-numeric(K)
+  for (j in 1:K){
+    likelihood3_is[j]<-sum(dnorm(y, mean=alpha_prior[j]+beta1_prior[j]*x1+beta2_prior[j]*x2, sd=1/sqrt(tau_prior[j]),log=TRUE))
+  }
+  weight<-exp(likelihood3_is-max(likelihood3_is))/sum(exp(likelihood3_is-max(likelihood3_is)))
+  
+ 
+ 
+   ### pick your parameters with probability weight
+  alpha_params3<-sample(alpha_prior, nsamples, prob=weight,replace=FALSE)
+  beta1_params3<-sample(beta1_prior, nsamples, prob=weight,replace=FALSE)
+  beta2_params3<-sample(beta2_prior, nsamples, prob=weight, replace=FALSE)
+  tau_params3<-sample(tau_prior, nsamples, prob=weight,replace=FALSE)
+}
+
+###save your results
+alpha_is3<-mean(alpha_params3)
+beta1_is3<-mean(beta1_params3)
+beta2_is3<-mean(beta2_params3)
+tau_is3<-mean(tau_params3)
+
+
+end_time <- Sys.time()
+
+time_is3<-end_time - start_time
+```
+
+```{r}
+##plotting the frequency of alpha, beta and tau using hist()
+c3=sum(exp(likelihood3_is)/100000)
+par(mfrow=c(2,2))
+hist(alpha_params3,border='black',col='gray',xlab='Red line = true value', main='Posterior of Alpha')
+abline(v = truealpha, col="red" )
+hist(beta1_params3,border='black',col='gray',xlab='Red line = true value', main='Posterior of Beta1')
+abline(v = truebeta1, col="red" )
+hist(beta2_params3,border='black',col='gray',xlab='Red line = true value', main='Posterior of Beta2')
+abline(v = truebeta2, col="red" )
+hist(tau_params3,border='black',col='gray',xlab='Red line = true value', main='Posterior of Tau')
+abline(v = truetau, col="red" )
+```
+
+```{r}
+#calculating bias
+bias_alpha_is3=alpha_is3-truealpha
+bias_beta1_is3=beta1_is3-truebeta1
+bias_beta2_is3=beta2_is3-truebeta2
+bias_tau_is3=tau_is3-truetau
+
+#calculating S.D.
+sd_alpha_is3=sd(alpha_params3)
+sd_beta1_is3=sd(beta1_params3)
+sd_beta2_is3=sd(beta2_params3)
+sd_tau_is3=sd(tau_params3)
+```
+
+%%% Simulation 4 %%%
+
+```{r}
+K<-100000
+nsamples<- 1000
+
+set.seed(1111)
+
+start_time <- Sys.time()
+
+for (i in 1:nsamples){
+  
+  ##prior generation of K samples
+  alpha_prior<-rnorm(K, mean=0,sd=10)
+  beta1_prior<-rnorm(K,mean=0,sd=10)
+  beta2_prior<-rnorm(K,mean=0, sd=10)
+  tau_prior<-rgamma(K, shape=0.25, scale=0.5)
+ 
+    ###computing the logweights
+  likelihood4_is<-numeric(K)
+  for (j in 1:K){
+    likelihood4_is[j]<-sum(dnorm(y, mean=alpha_prior[j]+beta1_prior[j]*x1+beta2_prior[j]*x2, sd=1/sqrt(tau_prior[j]),log=TRUE))
+  }
+  weight<-exp(likelihood4_is-max(likelihood4_is))/sum(exp(likelihood4_is-max(likelihood4_is)))
+ 
+ 
+   ### pick your parameters with probability weight
+  alpha_params4<-sample(alpha_prior, nsamples, prob=weight,replace=FALSE)
+  beta1_params4<-sample(beta1_prior, nsamples, prob=weight,replace=FALSE)
+  beta2_params4<-sample(beta2_prior, nsamples, prob=weight, replace=FALSE)
+  tau_params4<-sample(tau_prior, nsamples, prob=weight,replace=FALSE)
+}
+
+###save your results
+alpha_is4<-mean(alpha_params4)
+beta1_is4<-mean(beta1_params4)
+beta2_is4<-mean(beta2_params4)
+tau_is4<-mean(tau_params4)
+
+
+end_time <- Sys.time()
+
+time_is4<-end_time - start_time
+```
+
+```{r}
+##plotting the frequency of alpha, beta and tau using hist()
+c4=sum(exp(likelihood4_is)/100000)
+par(mfrow=c(2,2))
+hist(alpha_params4,border='black',col='gray',xlab='True value = red line',main='Posterior of Alpha')
+abline(v = truealpha, col="red")
+hist(beta1_params4,border='black',col='gray',xlab='True value = red line', main='Posterior of Beta1')
+abline(v = truebeta1, col="red" )
+hist(beta2_params4,border='black',col='gray',xlab='True value = red line', main='Posterior of Beta2')
+abline(v = truebeta2, col="red" )
+hist(tau_params4,border='black',col='gray',xlab='True value = red line', main='Posterior of Tau')
+abline(v = truetau, col="red" )
+```
+
+```{r}
+#calculating bias
+bias_alpha_is4=alpha_is4-truealpha
+bias_beta1_is4=beta1_is4-truebeta1
+bias_beta2_is4=beta2_is4-truebeta2
+bias_tau_is4=tau_is4-truetau
+
+#calculating S.D.
+sd_alpha_is4=sd(alpha_params4)
+sd_beta1_is4=sd(beta1_params4)
+sd_beta2_is4=sd(beta2_params4)
+sd_tau_is4=sd(tau_params4)
+```
+
+%%% Simulation 5 %%%
+```{r}
+K<-100000
+nsamples<- 1000
+
+set.seed(1111)
+
+start_time <- Sys.time()
+
+for (i in 1:nsamples){
+  
+  ##prior generation of K samples
+  alpha_prior<-rnorm(K, mean=0,sd=10)
+  beta1_prior<-rnorm(K,mean=0,sd=10)
+  beta2_prior<-rnorm(K,mean=0, sd=10)
+  tau_prior<-rgamma(K, shape=1, scale=0.5)
+ 
+    ###computing the logweights
+  likelihood5_is<-numeric(K)
+  for (j in 1:K){
+    likelihood5_is[j]<-sum(dnorm(y, mean=alpha_prior[j]+beta1_prior[j]*x1+beta2_prior[j]*x2, sd=1/sqrt(tau_prior[j]),log=TRUE))
+  }
+  weight<-exp(likelihood5_is-max(likelihood5_is))/sum(exp(likelihood5_is-max(likelihood5_is)))
+ 
+ 
+   ### pick your parameters with probability weight
+  alpha_params5<-sample(alpha_prior, nsamples, prob=weight,replace=FALSE)
+  beta1_params5<-sample(beta1_prior, nsamples, prob=weight,replace=FALSE)
+  beta2_params5<-sample(beta2_prior, nsamples, prob=weight, replace=FALSE)
+  tau_params5<-sample(tau_prior, nsamples, prob=weight,replace=FALSE)
+}
+
+###save your results
+alpha_is5<-mean(alpha_params5)
+beta1_is5<-mean(beta1_params5)
+beta2_is5<-mean(beta2_params5)
+tau_is5<-mean(tau_params5)
+
+
+end_time <- Sys.time()
+
+time_is5<-end_time - start_time
+```
+
+```{r}
+##plotting the frequency of alpha, beta and tau using hist()
+pdf('IS_SIM5')
+c5=sum(exp(likelihood5_is)/100000)
+hist(alpha_params5,border='black',col='gray',xlab='True value = red line', main='Posterior of Alpha')
+abline(v = truealpha, col="red")
+hist(beta1_params5,border='black',col='gray',xlab='True value = red line', main='Posterior of Beta1')
+abline(v = truebeta1, col="red")
+hist(beta2_params5,border='black',col='gray', xlab='True value = red line', main='Posterior of Beta2')
+abline(v = truebeta2, col="red")
+hist(tau_params5,border='black',col='gray', xlab='True value = red line', main='Posterior of Tau')
+abline(v = truetau, col="red")
+dev.off()
+```
+
+```{r}
+#calculating bias
+bias_alpha_is5=alpha_is5-truealpha
+bias_beta1_is5=beta1_is5-truebeta1
+bias_beta2_is5=beta2_is5-truebeta2
+bias_tau_is5=tau_is5-truetau
+
+#calculating S.D.
+sd_alpha_is5=sd(alpha_params5)
+sd_beta1_is5=sd(beta1_params5)
+sd_beta2_is5=sd(beta2_params5)
+sd_tau_is5=sd(tau_params5)
+
+#calculating precision of 95% credible intervals
+alpha_precision_is5<-quantile(alpha_params5,0.975)-quantile(alpha_params5,0.025)
+beta1_precision_is5<-quantile(beta1_params5,0.975)-quantile(beta1_params5, 0.025)
+beta2_precision_is5<-quantile(beta2_params5,0.975)-quantile(beta2_params5,0.025)
+tau_precision_is5<-quantile(tau_params5, 0.975)-quantile(tau_params5, 0.025)
+```
+
+```{r}
+#Lollipop Plots https://www.geeksforgeeks.org/r-language/how-to-make-lollipop-plot-in-r-with-ggplot2/
+bias_data_alphais<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_alpha_is1,2),round(bias_alpha_is2,2),round(bias_alpha_is3,2),round(bias_alpha_is4,2),round(bias_alpha_is5,2)))
+bias_data_beta1is<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta1_is1,2),round(bias_beta1_is2,2),round(bias_beta1_is3,2),round(bias_beta1_is4,2),round(bias_beta1_is5,2)))
+bias_data_beta2is<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta2_is1,2),round(bias_beta2_is2,2),round(bias_beta2_is3,2),round(bias_beta2_is4,2),round(bias_beta2_is5,2)))
+bias_data_tauis<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_tau_is1,2),round(bias_tau_is2,2),round(bias_tau_is3,2),round(bias_tau_is4,2),round(bias_tau_is5,2)))
+library(ggplot2)
+library(cowplot)
+library(patchwork)
+library(gridExtra)
+
+bias_alphais<-ggplot(bias_data_alphais, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkred',size=2)+ggtitle('Alpha')
+bias_beta1is<-ggplot(bias_data_beta1is, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkblue',size=2)+ggtitle('Beta1')
+bias_beta2is<-ggplot(bias_data_beta2is, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkgreen',size=2)+ggtitle('Beta2')
+bias_tauis<-ggplot(bias_data_tauis, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='magenta',size=2)+ggtitle('Tau')
+
+
+sd_data_alphais<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_alpha_is1,2),round(sd_alpha_is2,2),round(sd_alpha_is3,2),round(sd_alpha_is4,2),round(sd_alpha_is5,2)))
+sd_data_beta1is<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta1_is1,2),round(sd_beta1_is2,2),round(sd_beta1_is3,2),round(sd_beta1_is4,2),round(sd_beta1_is5,2)))
+sd_data_beta2is<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta2_is1,2),round(sd_beta2_is2,2),round(sd_beta2_is3,2),round(sd_beta2_is4,2),round(sd_beta2_is5,2)))
+sd_data_tauis<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_tau_is1,2),round(sd_tau_is2,2),round(sd_tau_is3,2),round(sd_tau_is4,2),round(sd_tau_is5,2)))
+
+sd_alphais<-ggplot(sd_data_alphais, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkred',size=2)
+sd_beta1is<-ggplot(sd_data_beta1is, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkblue',size=2)
+sd_beta2is<-ggplot(sd_data_beta2is, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkgreen',size=2)
+sd_tauis<-ggplot(sd_data_tauis, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='magenta',size=2)
+grid.arrange(sd_alphais, sd_beta1is, sd_beta2is, sd_tauis, ncol=2, top='Standard Deviation Estimates from Importance Sampling')
+
+results_is<-grid.arrange(bias_alphais, bias_beta1is,bias_beta2is, bias_tauis,sd_alphais, sd_beta1is, sd_beta2is, sd_tauis, ncol=4)
+ggsave2('results_is.pdf',plot=results_is,width=10,height=4.2)
+
+```
+
+
+
+
+%%% Frequentist technique- LS means %%%
+
+```{r}
+library(lsmeans)
+```
+
+%%% 50 data points %%%
+```{r}
+start_time<-Sys.time()
+lsmeans_results1<-lm(y~x1+x2, data_baseline)
+end_time<-Sys.time()
+summary(lsmeans_results1)
+confint(lsmeans_results1)
+time_ls1<-end_time-start_time
+anova(lsmeans_results1)
+sum(lsmeans_results1$residuals^2)/qchisq(0.975,df=21)
+sum(lsmeans_results1$residuals^2)/qchisq(0.025,df=21)
+```
+```{r}
+alpha_ls1<-coef(lsmeans_results1)[1]
+beta1_ls1<-coef(lsmeans_results1)[2]
+beta2_ls1<-coef(lsmeans_results1)[3]
+tau_ls1<-1/(1.052)**2
+
+#bias
+bias_alphals1<-alpha_ls1-truealpha
+bias_beta1ls1<-beta1_ls1-truebeta1
+bias_beta2ls1<-beta2_ls1-truebeta2
+bias_tauls1<-tau_ls1-truetau
+
+
+```
+
+
+%%% 100 data points %%%
+```{r}
+start_time<-Sys.time()
+lsmeans_results2<-lm(y_large~x1_large+x2_large, data_large)
+end_time<-Sys.time()
+summary(lsmeans_results2)
+confint(lsmeans_results2)
+time_ls2<-end_time-start_time
+
+anova(lsmeans_results2)
+sum(lsmeans_results2$residuals^2)/qchisq(0.975,df=21)
+sum(lsmeans_results2$residuals^2)/qchisq(0.025,df=21)
+```
+```{r}
+alpha_ls2<-coef(lsmeans_results2)[1]
+beta1_ls2<-coef(lsmeans_results2)[2]
+beta2_ls2<-coef(lsmeans_results2)[3]
+tau_ls2<-1/(1.092)**2
+
+#bias
+bias_alphals2<-alpha_ls2-truealpha
+bias_beta1ls2<-beta1_ls2-truebeta1
+bias_beta2ls2<-beta2_ls2-truebeta2
+bias_tauls2<-tau_ls2-truetau
+
+
+```
+
+```{r}
+bias_data_lsmeans_alpha<-data.frame(Simulation=c('1**','2**'),Bias=c(bias_alphals1,bias_alphals2))
+bias_data_lsmeans_beta1<-data.frame(Simulation=c('1**','2**'),Bias=c(bias_beta1ls1,bias_beta1ls2))
+bias_data_lsmeans_beta2<-data.frame(Simulation=c('1**','2**'),Bias=c(bias_beta2ls1,bias_beta2ls2))
+bias_data_lsmeans_tau<-data.frame(Simulation=c('1**','2**'),Bias=c(bias_tauls1,bias_tauls2))
+bias_alphals<-ggplot(bias_data_lsmeans_alpha, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkred',size=2)+ggtitle('Alpha')
+bias_beta1ls<-ggplot(bias_data_lsmeans_beta1, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkblue',size=2)+ggtitle('Beta1')
+bias_beta2ls<-ggplot(bias_data_lsmeans_beta2, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkgreen',size=2)+ggtitle('Beta2')
+bias_tauls<-ggplot(bias_data_lsmeans_tau, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='magenta',size=2)+ggtitle('Tau')
+results_ls<-grid.arrange(bias_alphals, bias_beta1ls,bias_beta2ls, bias_tauls, ncol=4)+theme(axis.text=element_text(size=15),axis.title=element_text(size=15))
+ggsave2('results_ls.pdf',plot=results_ls)
+
+
+```
+
+
+
+
+%%% METROPOLIS HASTINGS %%%
+
+%%% SIMULATION 1 %%%
+
+```{r}
+###Likelihood set up as a function
+
+likelihood1 = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  likelihood<-sum(dnorm(y, mean=alpha+beta1*x1+beta2*x2, sd=1/sqrt(tau),log=TRUE))
+  return(likelihood)
+}
+```
+
+```{r}
+prior = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  alpha_prior<-dnorm(alpha, mean=0,sd=10,log=TRUE)
+  beta1_prior<-dnorm(beta1,mean=0, sd=10,log=TRUE)
+  beta2_prior<-dnorm(beta2,mean=0, sd=10,log=TRUE)
+  tau_prior<-dgamma(tau, shape=0.5, scale=0.5,log=TRUE)
+  return(alpha_prior+beta1_prior+beta2_prior+tau_prior)
+
+}
+```
+
+
+```{r}
+####posterior set up
+posterior = function(param){likelihood1(param)+prior(param)}
+```
+
+```{r}
+###proposal set up
+set.seed(1111)
+proposalfunction = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  proposal_alpha=rnorm(1,mean=alpha, sd=0.3)
+  proposal_beta1=rnorm(1,mean=beta1,sd=0.1)
+  proposal_beta2=rnorm(1, mean=beta2, sd=0.3)
+  proposal_tau=runif(1, min=max(0,tau-0.3),max=tau+0.3)
+  proposals=c(proposal_alpha,proposal_beta1,proposal_beta2,proposal_tau)
+return(proposals)}
+```
+
+```{r}
+####function call
+
+run_metropolis_MCMC1 = function(startvalue, iterations){
+    chain = array(dim = c(iterations+1,4))
+    chain[1,] = startvalue
+    for (i in 1:iterations){
+        proposal = proposalfunction(chain[i,])
+ 
+        probab = exp(posterior(proposal) - posterior(chain[i,]))
+      
+        if (runif(1) < probab){
+            chain[i+1,] = proposal
+        }else{
+            chain[i+1,] = chain[i,]
+        }
+    }
+    return(chain)
+}
+```
+
+```{r}
+###running a call
+set.seed(1111)
+start_time<-Sys.time()
+
+startvalue = c(4,0,2,10)
+sim1chain1 = run_metropolis_MCMC1(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim1chain1 = 1-mean(duplicated(sim1chain1[-(1:burnIn),]))
+
+alpha_params_mh1<-sim1chain1[burnIn:400000,1]
+beta1_params_mh1<-sim1chain1[burnIn:400000,2]
+beta2_params_mh1<-sim1chain1[burnIn:400000,3]
+tau_params_mh1<-sim1chain1[burnIn:400000,4]
+
+MH1alpha<-mean(alpha_params_mh1)
+MH1beta1<-mean(beta1_params_mh1)
+MH1beta2<-mean(beta2_params_mh1)
+MH1Tau<-mean(tau_params_mh1)
+
+end_time<-Sys.time()
+
+time_mh1<-end_time - start_time
+```
+
+```{r}
+set.seed(2222)
+startvalue = c(2,1,5,7)
+sim1chain2 = run_metropolis_MCMC1(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim1chain2 = 1-mean(duplicated(sim1chain2[-(1:burnIn),]))
+
+
+```
+
+```{r}
+set.seed(3333)
+startvalue = c(7,3,6,5)
+sim1chain3 = run_metropolis_MCMC1(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim1chain3 = 1-mean(duplicated(sim1chain3[-(1:burnIn),]))
+
+```
+
+```{r}
+set.seed(4444)
+startvalue = c(1,2,4,6)
+sim1chain4 = run_metropolis_MCMC1(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim1chain4 = 1-mean(duplicated(sim1chain4[-(1:burnIn),]))
+```
+
+```{r}
+install.packages('coda')
+```
+
+
+
+```{r}
+library(coda)
+pdf('chains_mh1.pdf')
+chains<-mcmc.list(mcmc(sim1chain1[-(1:burnIn),]),mcmc(sim1chain2[-(1:burnIn),]),mcmc(sim1chain3[-(1:burnIn),]),mcmc(sim1chain4[-(1:burnIn),]))
+gelman_rubin_sim1<-gelman.diag(chains, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains[,1], main='Alpha')
+traceplot(chains[,2],main='Beta1')
+traceplot(chains[,3],main='Beta2')
+traceplot(chains[,4], main='Tau')
+dev.off()
+```
+
+
+
+
+
+
+
+
+```{r}
+#calculating bias
+bias_alpha_mh1=MH1alpha-truealpha
+bias_beta1_mh1=MH1beta1-truebeta1
+bias_beta2_mh1=MH1beta2-truebeta2
+bias_tau_mh1=MH1Tau-truetau
+
+#calculating S.D.
+sd_alpha_mh1=sd(alpha_params_mh1)
+sd_beta1_mh1=sd(beta1_params_mh1)
+sd_beta2_mh1=sd(beta2_params_mh1)
+sd_tau_mh1=sd(tau_params_mh1)
+
+
+```
+
+
+```{r}
+par(mfrow = c(2,4))
+hist(sim1chain1[-(1:burnIn),1],nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(sim1chain1[-(1:burnIn),1]))
+abline(v = truealpha, col="red" )
+hist(sim1chain1[-(1:burnIn),2],nclass=30, main="Posterior of Beta1", xlab="True value = red line")
+abline(v = mean(sim1chain1[-(1:burnIn),2]))
+abline(v = truebeta1, col="red" )
+hist(sim1chain1[-(1:burnIn),3],nclass=30, main="Posterior of Beta2", xlab="True value = red line")
+abline(v = mean(sim1chain1[-(1:burnIn),3]) )
+abline(v = truebeta2, col="red" )
+hist(sim1chain1[-(1:burnIn),4],nclass=30, main="Posterior of Tau", xlab="True value = red line")
+abline(v = mean(sim1chain1[-(1:burnIn),4]) )
+abline(v = truetau, col="red" )
+plot(sim1chain1[-(1:burnIn),1], type = "l", xlab="True value = red line" , main = "Chain values of Alpha", )
+abline(h = truealpha, col="red" )
+plot(sim1chain1[-(1:burnIn),2], type = "l", xlab="True value = red line" , main = "Chain values of Beta1", )
+abline(h = truebeta1, col="red" )
+plot(sim1chain1[-(1:burnIn),3], type = "l", xlab="True value = red line" , main = "Chain values of Beta2", )
+abline(h = truebeta2, col="red" )
+plot(sim1chain1[-(1:burnIn),4], type = "l", xlab="True value = red line" , main = "Chain values of Tau", )
+abline(h = truetau, col="red" )
+
+```
+
+%%% METROPOLIS-HASTINGS %%%
+
+%%% SIMULATION 2 %%%
+
+```{r}
+###Likelihood set up as a function
+
+likelihood2 = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  likelihood<-sum(dnorm(y_large, mean=alpha+beta1*x1_large+beta2*x2_large, sd=1/sqrt(tau),log=TRUE))
+  return(likelihood)
+}
+
+```
+
+
+```{r}
+####posterior set up
+posterior2 = function(param){likelihood2(param)+prior(param)}
+```
+
+
+```{r}
+####function call
+
+run_metropolis_MCMC2 = function(startvalue, iterations){
+    chain = array(dim = c(iterations+1,4))
+    chain[1,] = startvalue
+    for (i in 1:iterations){
+        proposal = proposalfunction(chain[i,])
+ 
+        probab = exp(posterior2(proposal) - posterior2(chain[i,]))
+      
+        if (runif(1) < probab){
+            chain[i+1,] = proposal
+        }else{
+            chain[i+1,] = chain[i,]
+        }
+    }
+    return(chain)
+}
+```
+
+
+
+```{r}
+###running a call
+
+set.seed(1111)
+start_time<-Sys.time()
+
+startvalue = c(4,0,0,10)
+sim2chain1 = run_metropolis_MCMC2(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim2chain1 = 1-mean(duplicated(sim2chain1[-(1:burnIn),]))
+
+MHalpha<-mean(sim2chain1[burnIn:400000,1])
+MHbeta1<-mean(sim2chain1[burnIn:400000,2])
+MHbeta2<-mean(sim2chain1[burnIn:400000,3])
+MHTau<-mean(sim2chain1[burnIn:400000,4])
+
+alpha_params_mh2<-sim2chain1[burnIn:400000,1]
+beta1_params_mh2<-sim2chain1[burnIn:400000,2]
+beta2_params_mh2<-sim2chain1[burnIn:400000,3]
+tau_params_mh2<-sim2chain1[burnIn:400000,4]
+
+MH2alpha<-mean(alpha_params_mh2)
+MH2beta1<-mean(beta1_params_mh2)
+MH2beta2<-mean(beta2_params_mh2)
+MH2Tau<-mean(tau_params_mh2)
+
+end_time<-Sys.time()
+time_mh2<-end_time-start_time
+```
+
+```{r}
+set.seed(2222)
+startvalue = c(2,1,5,7)
+sim2chain2 = run_metropolis_MCMC2(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim2chain2 = 1-mean(duplicated(sim2chain2[-(1:burnIn),]))
+
+
+```
+
+```{r}
+set.seed(3333)
+startvalue = c(7,3,6,5)
+sim2chain3 = run_metropolis_MCMC2(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim2chain3 = 1-mean(duplicated(sim2chain3[-(1:burnIn),]))
+
+```
+
+```{r}
+set.seed(4444)
+startvalue = c(1,2,4,6)
+sim2chain4 = run_metropolis_MCMC2(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim2chain4 = 1-mean(duplicated(sim2chain4[-(1:burnIn),]))
+```
+
+```{r}
+chains2<-mcmc.list(mcmc(sim2chain1[-(1:burnIn),]),mcmc(sim2chain2[-(1:burnIn),]),mcmc(sim2chain3[-(1:burnIn),]),mcmc(sim2chain4[-(1:burnIn),]))
+gelman_rubin_sim2<-gelman.diag(chains2, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains2[,1], main='Alpha')
+traceplot(chains2[,2],main='Beta1')
+traceplot(chains2[,3],main='Beta2')
+traceplot(chains2[,4], main='Tau')
+```
+
+
+
+
+```{r}
+#calculating bias
+bias_alpha_mh2=MH2alpha-truealpha
+bias_beta1_mh2=MH2beta1-truebeta1
+bias_beta2_mh2=MH2beta2-truebeta2
+bias_tau_mh2=MH2Tau-truetau
+
+
+#calculating S.D.
+sd_alpha_mh2=sd(alpha_params_mh2)
+sd_beta1_mh2=sd(beta1_params_mh2)
+sd_beta2_mh2=sd(beta2_params_mh2)
+sd_tau_mh2=sd(tau_params_mh2)
+```
+
+
+
+
+
+```{r}
+pdf('plots_mh2')
+par(mfrow = c(2,4))
+hist(sim2chain1[-(1:burnIn),1],nclass=30, , main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(sim2chain1[-(1:burnIn),1]))
+abline(v = truealpha, col="red" )
+hist(sim2chain1[-(1:burnIn),2],nclass=30, main="Posterior of Beta1", xlab="True value = red line")
+abline(v = mean(sim2chain1[-(1:burnIn),2]))
+abline(v = truebeta1, col="red" )
+hist(sim2chain1[-(1:burnIn),3],nclass=30, main="Posterior of Beta2", xlab="True value = red line")
+abline(v = mean(sim2chain1[-(1:burnIn),3]) )
+abline(v = truebeta2, col="red" )
+hist(sim2chain1[-(1:burnIn),4],nclass=30, main="Posterior of Tau", xlab="True value = red line")
+abline(v = mean(sim2chain1[-(1:burnIn),4]) )
+abline(v = truetau, col="red" )
+plot(sim2chain1[-(1:burnIn),1], type = "l", xlab="True value = red line" , main = "Chain values of Alpha", )
+abline(h = truealpha, col="red" )
+plot(sim2chain1[-(1:burnIn),2], type = "l", xlab="True value = red line" , main = "Chain values of Beta1", )
+abline(h = truebeta1, col="red" )
+plot(sim2chain1[-(1:burnIn),3], type = "l", xlab="True value = red line" , main = "Chain values of Beta2", )
+abline(h = truebeta2, col="red" )
+plot(sim2chain1[-(1:burnIn),4], type = "l", xlab="True value = red line" , main = "Chain values of Tau", )
+abline(h = truetau, col="red" )
+dev.off()
+```
+
+%%% METROPOLIS-HASTINGS %%%
+
+%%% SIMULATION 3 %%%
+
+```{r}
+prior3 = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  alpha_prior<-dnorm(alpha, mean=0,sd=5,log=TRUE)
+  beta1_prior<-dnorm(beta1,mean=0, sd=5,log=TRUE)
+  beta2_prior<-dnorm(beta2,mean=0, sd=5,log=TRUE)
+  tau_prior<-dgamma(tau, shape=0.5, scale=0.5,log=TRUE)
+  return(alpha_prior+beta1_prior+beta2_prior+tau_prior)
+
+}
+```
+
+```{r}
+####posterior set up
+posterior3 = function(param){likelihood1(param)+prior3(param)}
+```
+
+```{r}
+####function call
+
+run_metropolis_MCMC3 = function(startvalue, iterations){
+    chain = array(dim = c(iterations+1,4))
+    chain[1,] = startvalue
+    for (i in 1:iterations){
+        proposal = proposalfunction(chain[i,])
+ 
+        probab = exp(posterior3(proposal) - posterior3(chain[i,]))
+      
+        if (runif(1) < probab){
+            chain[i+1,] = proposal
+        }else{
+            chain[i+1,] = chain[i,]
+        }
+    }
+    return(chain)
+}
+```
+
+```{r}
+###running a call
+set.seed(1111)
+start_time<-Sys.time()
+
+startvalue = c(4,0,2,10)
+sim3chain1 = run_metropolis_MCMC3(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim3chain1 = 1-mean(duplicated(sim3chain1[-(1:burnIn),]))
+
+MHalpha<-mean(sim3chain1[burnIn:400000,1])
+MHbeta1<-mean(sim3chain1[burnIn:400000,2])
+MHbeta2<-mean(sim3chain1[burnIn:400000,3])
+MHTau<-mean(sim3chain1[burnIn:400000,4])
+
+alpha_params_mh3<-sim3chain1[burnIn:400000,1]
+beta1_params_mh3<-sim3chain1[burnIn:400000,2]
+beta2_params_mh3<-sim3chain1[burnIn:400000,3]
+tau_params_mh3<-sim3chain1[burnIn:400000,4]
+
+MH3alpha<-mean(alpha_params_mh3)
+MH3beta1<-mean(beta1_params_mh3)
+MH3beta2<-mean(beta2_params_mh3)
+MH3Tau<-mean(tau_params_mh3)
+
+end_time<-Sys.time()
+
+time_mh3<-end_time-start_time
+
+```
+
+```{r}
+set.seed(2222)
+startvalue = c(2,1,5,7)
+sim3chain2 = run_metropolis_MCMC3(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim3chain2 = 1-mean(duplicated(sim3chain2[-(1:burnIn),]))
+
+
+```
+
+```{r}
+set.seed(3333)
+startvalue = c(7,3,6,5)
+sim3chain3 = run_metropolis_MCMC3(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim3chain3 = 1-mean(duplicated(sim3chain3[-(1:burnIn),]))
+
+```
+
+```{r}
+set.seed(4444)
+startvalue = c(1,2,4,6)
+sim3chain4 = run_metropolis_MCMC3(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim3chain4 = 1-mean(duplicated(sim3chain4[-(1:burnIn),]))
+```
+
+```{r}
+chains3<-mcmc.list(mcmc(sim3chain1[-(1:burnIn),]),mcmc(sim3chain2[-(1:burnIn),]),mcmc(sim3chain3[-(1:burnIn),]),mcmc(sim3chain4[-(1:burnIn),]))
+gelman_rubin_sim3<-gelman.diag(chains3, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains3[,1], main='Alpha')
+traceplot(chains3[,2],main='Beta1')
+traceplot(chains3[,3],main='Beta2')
+traceplot(chains3[,4], main='Tau')
+```
+
+```{r}
+#calculating bias
+bias_alpha_mh3=MH3alpha-truealpha
+bias_beta1_mh3=MH3beta1-truebeta1
+bias_beta2_mh3=MH3beta2-truebeta2
+bias_tau_mh3=MH3Tau-truetau
+
+#calculating S.D.
+sd_alpha_mh3=sd(alpha_params_mh3)
+sd_beta1_mh3=sd(beta1_params_mh3)
+sd_beta2_mh3=sd(beta2_params_mh3)
+sd_tau_mh3=sd(tau_params_mh3)
+
+```
+
+
+
+
+
+```{r}
+pdf('plots_mh3')
+par(mfrow = c(2,4))
+hist(sim3chain1[-(1:burnIn),1],nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(sim3chain1[-(1:burnIn),1]))
+abline(v = truealpha, col="red" )
+hist(sim3chain1[-(1:burnIn),2],nclass=30, main="Posterior of Beta1", xlab="True value = red line")
+abline(v = mean(sim3chain1[-(1:burnIn),2]))
+abline(v = truebeta1, col="red" )
+hist(sim3chain1[-(1:burnIn),3],nclass=30, main="Posterior of Beta2", xlab="True value = red line")
+abline(v = mean(sim3chain1[-(1:burnIn),3]) )
+abline(v = truebeta2, col="red" )
+hist(sim3chain1[-(1:burnIn),4],nclass=30, main="Posterior of Tau", xlab="True value = red line")
+abline(v = mean(sim3chain1[-(1:burnIn),4]) )
+abline(v = truetau, col="red" )
+plot(sim3chain1[-(1:burnIn),1], type = "l", xlab="True value = red line" , main = "Chain values of Alpha", )
+abline(h = truealpha, col="red" )
+plot(sim3chain1[-(1:burnIn),2], type = "l", xlab="True value = red line" , main = "Chain values of Beta1", )
+abline(h = truebeta1, col="red" )
+plot(sim3chain1[-(1:burnIn),3], type = "l", xlab="True value = red line" , main = "Chain values of Beta2", )
+abline(h = truebeta2, col="red" )
+plot(sim3chain1[-(1:burnIn),4], type = "l", xlab="True value = red line" , main = "Chain values of Tau", )
+abline(h = truetau, col="red" )
+dev.off()
+```
+
+%%% METROPOLIS-HASTINGS %%%
+
+%%% SIMULATION 4 %%%
+
+```{r}
+prior4 = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  alpha_prior<-dnorm(alpha, mean=0,sd=10,log=TRUE)
+  beta1_prior<-dnorm(beta1,mean=0, sd=10,log=TRUE)
+  beta2_prior<-dnorm(beta2,mean=0, sd=10,log=TRUE)
+  tau_prior<-dgamma(tau, shape=0.25, scale=0.5,log=TRUE)
+  return(alpha_prior+beta1_prior+beta2_prior+tau_prior)
+
+}
+
+```
+
+
+```{r}
+####posterior set up
+posterior4 = function(param){likelihood1(param)+prior4(param)}
+```
+
+```{r}
+####function call
+
+run_metropolis_MCMC4 = function(startvalue, iterations){
+    chain = array(dim = c(iterations+1,4))
+    chain[1,] = startvalue
+    for (i in 1:iterations){
+        proposal = proposalfunction(chain[i,])
+ 
+        probab = exp(posterior4(proposal) - posterior4(chain[i,]))
+      
+        if (runif(1) < probab){
+            chain[i+1,] = proposal
+        }else{
+            chain[i+1,] = chain[i,]
+        }
+    }
+    return(chain)
+}
+```
+
+```{r}
+###running a call
+set.seed(1111)
+start_time<-Sys.time()
+startvalue = c(4,0,2,10)
+sim4chain1 = run_metropolis_MCMC4(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim4chain1 = 1-mean(duplicated(sim4chain1[-(1:burnIn),]))
+
+MHalpha<-mean(sim4chain1[burnIn:400000,1])
+MHbeta1<-mean(sim4chain1[burnIn:400000,2])
+MHbeta2<-mean(sim4chain1[burnIn:400000,3])
+MHTau<-mean(sim4chain1[burnIn:400000,4])
+
+alpha_params_mh4<-sim4chain1[burnIn:400000,1]
+beta1_params_mh4<-sim4chain1[burnIn:400000,2]
+beta2_params_mh4<-sim4chain1[burnIn:400000,3]
+tau_params_mh4<-sim4chain1[burnIn:400000,4]
+
+MH4alpha<-mean(alpha_params_mh4)
+MH4beta1<-mean(beta1_params_mh4)
+MH4beta2<-mean(beta2_params_mh4)
+MH4Tau<-mean(tau_params_mh4)
+
+end_time<-Sys.time()
+time_mh4<-end_time-start_time
+
+```
+
+```{r}
+set.seed(2222)
+startvalue = c(2,1,5,7)
+sim4chain2 = run_metropolis_MCMC4(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim4chain2 = 1-mean(duplicated(sim4chain2[-(1:burnIn),]))
+
+
+```
+
+```{r}
+set.seed(3333)
+startvalue = c(7,3,6,5)
+sim4chain3 = run_metropolis_MCMC4(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim4chain3 = 1-mean(duplicated(sim4chain3[-(1:burnIn),]))
+
+```
+
+```{r}
+set.seed(4444)
+startvalue = c(1,2,4,6)
+sim4chain4 = run_metropolis_MCMC4(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim4chain4 = 1-mean(duplicated(sim4chain4[-(1:burnIn),]))
+```
+
+```{r}
+chains4<-mcmc.list(mcmc(sim4chain1[-(1:burnIn),]),mcmc(sim4chain2[-(1:burnIn),]),mcmc(sim4chain3[-(1:burnIn),]),mcmc(sim4chain4[-(1:burnIn),]))
+gelman_rubin_sim4<-gelman.diag(chains4, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains4[,1], main='Alpha')
+traceplot(chains4[,2],main='Beta1')
+traceplot(chains4[,3],main='Beta2')
+traceplot(chains4[,4], main='Tau')
+```
+
+
+
+```{r}
+#calculating bias
+bias_alpha_mh4=MH4alpha-truealpha
+bias_beta1_mh4=MH4beta1-truebeta1
+bias_beta2_mh4=MH4beta2-truebeta2
+bias_tau_mh4=MH4Tau-truetau
+
+#calculating S.D.
+sd_alpha_mh4=sd(alpha_params_mh4)
+sd_beta1_mh4=sd(beta1_params_mh4)
+sd_beta2_mh4=sd(beta2_params_mh4)
+sd_tau_mh4=sd(tau_params_mh4)
+
+
+```
+
+
+
+
+
+```{r}
+pdf('plots_mh4')
+par(mfrow = c(2,4))
+hist(sim4chain1[-(1:burnIn),1],nclass=30,  main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(sim4chain1[-(1:burnIn),1]))
+abline(v = truealpha, col="red" )
+hist(sim4chain1[-(1:burnIn),2],nclass=30, main="Posterior of Beta1", xlab="True value = red line")
+abline(v = mean(sim4chain1[-(1:burnIn),2]))
+abline(v = truebeta1, col="red" )
+hist(sim4chain1[-(1:burnIn),3],nclass=30, main="Posterior of Beta2", xlab="True value = red line")
+abline(v = mean(sim4chain1[-(1:burnIn),3]) )
+abline(v = truebeta2, col="red" )
+hist(sim4chain1[-(1:burnIn),4],nclass=30, main="Posterior of Tau", xlab="True value = red line")
+abline(v = mean(sim4chain1[-(1:burnIn),4]) )
+abline(v = truetau, col="red" )
+plot(sim4chain1[-(1:burnIn),1], type = "l", xlab="True value = red line" , main = "Chain values of Alpha", )
+abline(h = truealpha, col="red" )
+plot(sim4chain1[-(1:burnIn),2], type = "l", xlab="True value = red line" , main = "Chain values of Beta1", )
+abline(h = truebeta1, col="red" )
+plot(sim4chain1[-(1:burnIn),3], type = "l", xlab="True value = red line" , main = "Chain values of Beta2", )
+abline(h = truebeta2, col="red" )
+plot(sim4chain1[-(1:burnIn),4], type = "l", xlab="True value = red line" , main = "Chain values of Tau", )
+abline(h = truetau, col="red" )
+dev.off()
+```
+
+%%% METROPOLIS-HASTINGS %%%
+
+%%% SIMULATION 5 %%%
+
+```{r}
+prior5 = function(param){
+  alpha=param[1]
+  beta1=param[2]
+  beta2=param[3]
+  tau=param[4]
+  alpha_prior<-dnorm(alpha, mean=0,sd=10,log=TRUE)
+  beta1_prior<-dnorm(beta1,mean=0, sd=10,log=TRUE)
+  beta2_prior<-dnorm(beta2,mean=0, sd=10,log=TRUE)
+  tau_prior<-dgamma(tau, shape=1, scale=0.5,log=TRUE)
+  return(alpha_prior+beta1_prior+beta2_prior+tau_prior)
+
+}
+
+```
+
+```{r}
+####posterior set up
+posterior5 = function(param){likelihood1(param)+prior5(param)}
+```
+
+```{r}
+####function call
+
+run_metropolis_MCMC5 = function(startvalue, iterations){
+    chain = array(dim = c(iterations+1,4))
+    chain[1,] = startvalue
+    for (i in 1:iterations){
+        proposal = proposalfunction(chain[i,])
+ 
+        probab = exp(posterior5(proposal) - posterior5(chain[i,]))
+      
+        if (runif(1) < probab){
+            chain[i+1,] = proposal
+        }else{
+            chain[i+1,] = chain[i,]
+        }
+    }
+    return(chain)
+}
+```
+
+```{r}
+###running a call
+set.seed(1111)
+start_time<-Sys.time()
+startvalue = c(4,0,2,10)
+sim5chain1 = run_metropolis_MCMC5(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim5chain1 = 1-mean(duplicated(sim5chain1[-(1:burnIn),]))
+
+MHalpha<-mean(sim5chain1[burnIn:400000,1])
+MHbeta1<-mean(sim5chain1[burnIn:400000,2])
+MHbeta2<-mean(sim5chain1[burnIn:400000,3])
+MHTau<-mean(sim5chain1[burnIn:400000,4])
+
+alpha_params_mh5<-sim5chain1[burnIn:400000,1]
+beta1_params_mh5<-sim5chain1[burnIn:400000,2]
+beta2_params_mh5<-sim5chain1[burnIn:400000,3]
+tau_params_mh5<-sim5chain1[burnIn:400000,4]
+
+MH5alpha<-mean(alpha_params_mh5)
+MH5beta1<-mean(beta1_params_mh5)
+MH5beta2<-mean(beta2_params_mh5)
+MH5Tau<-mean(tau_params_mh5)
+
+end_time<-Sys.time()
+time_mh5<-end_time-start_time
+```
+
+```{r}
+set.seed(2222)
+startvalue = c(2,1,5,7)
+sim5chain2 = run_metropolis_MCMC5(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim5chain2 = 1-mean(duplicated(sim5chain2[-(1:burnIn),]))
+
+
+```
+
+```{r}
+set.seed(3333)
+startvalue = c(7,3,6,5)
+sim5chain3 = run_metropolis_MCMC5(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim5chain3 = 1-mean(duplicated(sim5chain3[-(1:burnIn),]))
+
+```
+
+```{r}
+set.seed(4444)
+startvalue = c(1,2,4,6)
+sim5chain4 = run_metropolis_MCMC5(startvalue, 400000)
+ 
+burnIn = 50000
+acceptance_sim5chain4 = 1-mean(duplicated(sim5chain4[-(1:burnIn),]))
+```
+
+```{r}
+pdf('chains_mh5')
+chains5<-mcmc.list(mcmc(sim5chain1[-(1:burnIn),]),mcmc(sim5chain2[-(1:burnIn),]),mcmc(sim5chain3[-(1:burnIn),]),mcmc(sim5chain4[-(1:burnIn),]))
+gelman_rubin_sim5<-gelman.diag(chains5, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains5[,1], main='Alpha')
+traceplot(chains5[,2],main='Beta1')
+traceplot(chains5[,3],main='Beta2')
+traceplot(chains5[,4], main='Tau')
+dev.off()
+```
+
+```{r}
+#calculating bias
+bias_alpha_mh5=MH5alpha-truealpha
+bias_beta1_mh5=MH5beta1-truebeta1
+bias_beta2_mh5=MH5beta2-truebeta2
+bias_tau_mh5=MH5Tau-truetau
+
+#calculating S.D.
+sd_alpha_mh5=sd(alpha_params_mh5)
+sd_beta1_mh5=sd(beta1_params_mh5)
+sd_beta2_mh5=sd(beta2_params_mh5)
+sd_tau_mh5=sd(tau_params_mh5)
+
+
+```
+
+
+
+
+
+
+```{r}
+par(mfrow = c(2,4))
+hist(sim5chain1[-(1:burnIn),1],nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(sim5chain1[-(1:burnIn),1]))
+abline(v = truealpha, col="red" )
+hist(sim5chain1[-(1:burnIn),2],nclass=30, main="Posterior of Beta1", xlab="True value = red line")
+abline(v = mean(sim5chain1[-(1:burnIn),2]))
+abline(v = truebeta1, col="red" )
+hist(sim5chain1[-(1:burnIn),3],nclass=30, main="Posterior of Beta2", xlab="True value = red line")
+abline(v = mean(sim5chain1[-(1:burnIn),3]) )
+abline(v = truebeta2, col="red" )
+hist(sim5chain1[-(1:burnIn),4],nclass=30, main="Posterior of Tau", xlab="True value = red line")
+abline(v = mean(sim5chain1[-(1:burnIn),4]) )
+abline(v = truetau, col="red" )
+plot(sim5chain1[-(1:burnIn),1], type = "l", xlab="True value = red line" , main = "Chain values of Alpha", )
+abline(h = truealpha, col="red" )
+plot(sim5chain1[-(1:burnIn),2], type = "l", xlab="True value = red line" , main = "Chain values of Beta1", )
+abline(h = truebeta1, col="red" )
+plot(sim5chain1[-(1:burnIn),3], type = "l", xlab="True value = red line" , main = "Chain values of Beta2", )
+abline(h = truebeta2, col="red" )
+plot(sim5chain1[-(1:burnIn),4], type = "l", xlab="True value = red line" , main = "Chain values of Tau", )
+abline(h = truetau, col="red" )
+```
+
+
+```{r}
+install.packages("gridExtra")
+install.packages("cowplot")
+install.packages("patchwork")
+
+```
+
+
+```{r}
+#Lollipop Plots https://www.geeksforgeeks.org/r-language/show-multiple-plots-from-ggplot-on-one-page-in-r/
+bias_data_alpha<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_alpha_mh1,2),round(bias_alpha_mh2,2),round(bias_alpha_mh3,2),round(bias_alpha_mh4,2),round(bias_alpha_mh5,2)))
+bias_data_beta1<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta1_mh1,2),round(bias_beta1_mh2,2),round(bias_beta1_mh3,2),round(bias_beta1_mh4,2),round(bias_beta1_mh5,2)))
+bias_data_beta2<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta2_mh1,2),round(bias_beta2_mh2,2),round(bias_beta2_mh3,2),round(bias_beta2_mh4,2),round(bias_beta2_mh5,2)))
+bias_data_tau<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_tau_mh1,2),round(bias_tau_mh2,2),round(bias_tau_mh3,2),round(bias_tau_mh4,2),round(bias_tau_mh5,2)))
+library(ggplot2)
+library(cowplot)
+library(patchwork)
+library(gridExtra)
+bias_alpha<-ggplot(bias_data_alpha, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkred',size=2)+ggtitle('Alpha')
+bias_beta1<-ggplot(bias_data_beta1, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkblue',size=2)+ggtitle('Beta1')
+bias_beta2<-ggplot(bias_data_beta2, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkgreen',size=2)+ggtitle('Beta2')
+bias_tau<-ggplot(bias_data_tau, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='magenta')+ggtitle('Tau')
+
+sd_data_alpha<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_alpha_mh1,2),round(sd_alpha_mh2,2),round(sd_alpha_mh3,2),round(sd_alpha_mh4,2),round(sd_alpha_mh5,2)))
+sd_data_beta1<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta1_mh1,2),round(sd_beta1_mh2,2),round(sd_beta1_mh3,2),round(sd_beta1_mh4,2),round(sd_beta1_mh5,2)))
+sd_data_beta2<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta2_mh1,2),round(sd_beta2_mh2,2),round(sd_beta2_mh3,2),round(sd_beta2_mh4,2),round(sd_beta2_mh5,2)))
+sd_data_tau<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_tau_mh1,2),round(sd_tau_mh2,2),round(sd_tau_mh3,2),round(sd_tau_mh4,2),round(sd_tau_mh5,2)))
+
+sd_alpha<-ggplot(sd_data_alpha, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkred',size=2)
+sd_beta1<-ggplot(sd_data_beta1, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkblue',size=2)
+sd_beta2<-ggplot(sd_data_beta2, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkgreen',size=2)
+sd_tau<-ggplot(sd_data_tau, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='magenta',size=1.5)
+precision_data_alpha<-data.frame(Simulation=c('1','2','3','4','5'),Precision=c(round(alpha_precision,2),round(alpha_precision2,2),round(alpha_precision3,2),round(alpha_precision4,2),round(alpha_precision5,2)))
+precision_data_beta1<-data.frame(Simulation=c('1','2','3','4','5'),Precision=c(round(beta1_precision,2),round(beta1_precision2,2),round(beta1_precision3,2),round(beta1_precision4,2),round(beta1_precision5,2)))
+precision_data_beta2<-data.frame(Simulation=c('1','2','3','4','5'),Precision=c(round(beta2_precision,2),round(beta2_precision2,2),round(beta2_precision3,2),round(beta2_precision4,2),round(beta2_precision5,2)))
+precision_data_tau<-data.frame(Simulation=c('1','2','3','4','5'),Precision=c(round(tau_precision,2),round(tau_precision2,2),round(tau_precision3,2),round(tau_precision4,2),round(tau_precision5,2)))
+
+results_MH<-grid.arrange(bias_alpha, bias_beta1, bias_beta2, bias_tau, sd_alpha, sd_beta1, sd_beta2, sd_tau, ncol=4)
+ggsave2('results_MH.pdf',plot=results_MH,width=10,height=4.2)
+
+```
+
+
+%%% Comparison with Metropolis-Hastings R package %%%
+
+
+```{r}
+install.packages('metropolis')
+```
+
+%%% Simulation 1* %%%
+```{r}
+set.seed(1111)
+library(metropolis)
+start_time<-Sys.time()
+par(mar=c(2,2,2,2))
+res_mh1 = metropolis_glm(y~x1+x2, data=data_baseline, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh1 = as.mcmc(res_mh1)
+summary(res_mh1)
+end_time<-Sys.time()
+time_mh1_package<-end_time-start_time
+
+```
+
+```{r}
+set.seed(1111)
+library(metropolis)
+start_time<-Sys.time()
+par(mar=c(2,2,2,2))
+res_mh1 = metropolis_glm(y~x1+x2, data=data_baseline, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh1 = as.mcmc(res_mh1)
+summary(res_mh1)
+```
+
+```{r}
+set.seed(2222)
+library(metropolis)
+start_time<-Sys.time()
+res_mh1_2 = metropolis_glm(y~x1+x2, data=data_baseline, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh1_2 = as.mcmc(res_mh1_2)
+```
+
+```{r}
+set.seed(3333)
+library(metropolis)
+res_mh1_3 = metropolis_glm(y~x1+x2, data=data_baseline, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh1_3 = as.mcmc(res_mh1_3)
+```
+
+```{r}
+set.seed(4444)
+library(metropolis)
+res_mh1_4 = metropolis_glm(y~x1+x2, data=data_baseline, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh1_4 = as.mcmc(res_mh1_4)
+```
+
+```{r}
+chains_resmh1<-mcmc.list(res_mh1, res_mh1_2, res_mh1_3, res_mh1_4)
+gelman_rubin_res_mh1<-gelman.diag(chains_resmh1, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_resmh1[,1], main='Alpha')
+traceplot(chains_resmh1[,2],main='Beta1')
+traceplot(chains_resmh1[,3],main='Beta2')
+traceplot(chains_resmh1[,4], main='logsigma')
+```
+
+
+```{r}
+par(mfrow=c(2,4))
+hist(res_mh1[,2], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_mh1[,3], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_mh1[,4], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/(exp(res_mh1[,1]))**2, main='Posterior of logsigma', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_mh1[,2],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_mh1[,3],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_mh1[,4],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/(exp(res_mh1[,1]))**2,main='Chain values of logsigma', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+
+
+```{r}
+res_alpha_mh1<-mean(res_mh1[,2])
+res_beta1_mh1<-mean(res_mh1[,3])
+res_beta2_mh1<-mean(res_mh1[,4])
+res_tau_mh1<-mean(1/(exp(res_mh1[,1]))**2)
+
+#calculating bias
+bias_alpha_res_mh1=res_alpha_mh1-truealpha
+bias_beta1_res_mh1=res_beta1_mh1-truebeta1
+bias_beta2_res_mh1=res_beta2_mh1-truebeta2
+bias_tau_res_mh1=res_tau_mh1-truetau
+
+
+#calculating S.D.
+sd_alpha_res_mh1=sd(res_mh1[,2])
+sd_beta1_res_mh1=sd(res_mh1[,3])
+sd_beta2_res_mh1=sd(res_mh1[,4])
+sd_tau_res_mh1=sd(1/(exp(res_mh1[,1]))**2)
+
+```
+%%% Simulation 2*%%%
+
+```{r}
+library(metropolis)
+start_time<-Sys.time()
+par(mar=c(2,2,2,2))
+res_mh2 = metropolis_glm(y_large~x1_large+x2_large, data=data_large, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh2 = as.mcmc(res_mh2)
+summary(res_mh2)
+plot(res_mh2)
+end_time<-Sys.time()
+time_mh2_package<-end_time-start_time
+```
+```{r}
+par(mfrow=c(2,4))
+hist(res_mh2[,2], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_mh2[,3], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_mh2[,4], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/(exp(res_mh1[,1]))**2, main='Posterior of logsigma', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_mh2[,2],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_mh2[,3],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_mh2[,4],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/(exp(res_mh2[,1]))**2,main='Chain values of logsigma', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+
+```{r}
+set.seed(2222)
+library(metropolis)
+start_time<-Sys.time()
+res_mh2_2 = metropolis_glm(y_large~x1_large+x2_large, data=data_large, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh2_2 = as.mcmc(res_mh2_2)
+```
+
+```{r}
+set.seed(3333)
+library(metropolis)
+res_mh2_3 = metropolis_glm(y_large~x1_large+x2_large, data=data_large, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh2_3 = as.mcmc(res_mh2_3)
+```
+
+```{r}
+set.seed(4444)
+library(metropolis)
+res_mh2_4 = metropolis_glm(y_large~x1_large+x2_large, data=data_large, family=gaussian(), iter=400000, burnin = 50000, adapt=TRUE, block=FALSE)
+res_mh2_4 = as.mcmc(res_mh2_4)
+```
+
+```{r}
+chains_resmh2<-mcmc.list(res_mh2, res_mh2_2, res_mh2_3, res_mh2_4)
+gelman_rubin_res_mh2<-gelman.diag(chains_resmh2, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_resmh2[,1], main='Alpha')
+traceplot(chains_resmh2[,2],main='Beta1')
+traceplot(chains_resmh2[,3],main='Beta2')
+traceplot(chains_resmh2[,4], main='logsigma')
+```
+
+
+```{r}
+res_alpha_mh2<-mean(res_mh2[,2])
+res_beta1_mh2<-mean(res_mh2[,3])
+res_beta2_mh2<-mean(res_mh2[,4])
+res_tau_mh2<-mean(1/(exp(res_mh2[,1]))**2)
+
+#calculating bias
+bias_alpha_res_mh2=res_alpha_mh2-truealpha
+bias_beta1_res_mh2=res_beta1_mh2-truebeta1
+bias_beta2_res_mh2=res_beta2_mh2-truebeta2
+bias_tau_res_mh2=res_tau_mh2-truetau
+
+
+#calculating S.D.
+sd_alpha_res_mh2=sd(res_mh2[,2])
+sd_beta1_res_mh2=sd(res_mh2[,3])
+sd_beta2_res_mh2=sd(res_mh2[,4])
+sd_tau_res_mh2=sd(1/(exp(res_mh2[,1]))**2)
+
+```
+
+```{r}
+#Lollipop Plots https://www.geeksforgeeks.org/r-language/show-multiple-plots-from-ggplot-on-one-page-in-r/
+bias_data_alphar<-data.frame(Simulation=c('1*','2*'),Bias=c(round(bias_alpha_res_mh1,2),round(bias_alpha_res_mh2,2)))
+bias_data_beta1r<-data.frame(Simulation=c('1*','2*'),Bias=c(round(bias_beta1_res_mh1,2),round(bias_beta1_res_mh2,2)))
+bias_data_beta2r<-data.frame(Simulation=c('1*','2*'),Bias=c(round(bias_beta2_res_mh1,2),round(bias_beta2_res_mh2,2)))
+bias_data_taur<-data.frame(Simulation=c('1*','2*'),Bias=c(round(bias_tau_res_mh1,2),round(bias_tau_res_mh2,2)))
+library(ggplot2)
+library(cowplot)
+library(patchwork)
+library(gridExtra)
+bias_alphar<-ggplot(bias_data_alphar, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkred',size=2)+ggtitle('Alpha')
+bias_beta1r<-ggplot(bias_data_beta1r, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkblue',size=2)+ggtitle('Beta1')
+bias_beta2r<-ggplot(bias_data_beta2r, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkgreen',size=2)+ggtitle('Beta2')
+bias_taur<-ggplot(bias_data_taur, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='magenta',size=2)+ggtitle('Tau')
+
+sd_data_alphar<-data.frame(Simulation=c('1*','2*'),SD=c(round(sd_alpha_res_mh1,2),round(sd_alpha_res_mh2,2)))
+sd_data_beta1r<-data.frame(Simulation=c('1*','2*'),SD=c(round(sd_beta1_res_mh1,2),round(sd_beta1_res_mh2,2)))
+sd_data_beta2r<-data.frame(Simulation=c('1*','2*'),SD=c(round(sd_beta2_res_mh1,2),round(sd_beta2_res_mh2,2)))
+sd_data_taur<-data.frame(Simulation=c('1*','2*'),SD=c(round(sd_tau_res_mh1,2),round(sd_tau_res_mh2,2)))
+
+sd_alphar<-ggplot(sd_data_alphar, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkred',size=2)
+sd_beta1r<-ggplot(sd_data_beta1r, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkblue',size=2)
+sd_beta2r<-ggplot(sd_data_beta2r, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkgreen',size=2)
+sd_taur<-ggplot(sd_data_taur, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='magenta',size=2)
+
+
+results_mhr<-grid.arrange(bias_alphar,bias_beta1r,bias_beta2r,bias_taur,sd_alphar,sd_beta1r,sd_beta2r,sd_taur,ncol=4)
+ggsave2('results_mhr.pdf',plot=results_mhr,,width=10,height=4.2)
+
+```
+
+
+%%% GIBBS SAMPLER %%%
+%%% Simulation 1 %%%
+
+```{r}
+set.seed(1111)
+
+k=100000
+alpha_start1<-numeric(k)
+beta1_start1<-numeric(k)
+beta2_start1<-numeric(k)
+tau_start1<-numeric(k)
+
+  alpha_start1[1]=4
+  beta1_start1[1]=0
+  beta2_start1[1]=2
+  tau_start1[1]=10
+
+start_time<-Sys.time()
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start1[i]*sum(y-beta1_start1[i]*x1-beta2_start1[i]*x2))/(n_baseline*tau_start1[i]+0.01), sd=sqrt(1/(n_baseline*tau_start1[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start1[i])*sum(y*x1-alpha_conditional*x1-beta2_start1[i]*x1*x2))/(tau_start1[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start1[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start1[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start1[i+1]=alpha_conditional
+  beta1_start1[i+1]=beta1_conditional
+  beta2_start1[i+1]=beta2_conditional
+  tau_start1[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start1_params1<-alpha_start1[-(1:burn_in)]
+beta1_start1_params1<-beta1_start1[-(1:burn_in)]
+beta2_start1_params1<-beta2_start1[-(1:burn_in)]
+tau_start1_params1<-tau_start1[-(1:burn_in)]
+
+g1_alpha=mean(alpha_start1_params1)
+g1_beta1=mean(beta1_start1_params1)
+g1_beta2=mean(beta2_start1_params1)
+g1_tau=mean(tau_start1_params1)
+
+end_time<-Sys.time()
+
+time_g1<-end_time-start_time
+
+sim1chain1g<-data.frame(alpha=alpha_start1_params1, beta1=beta1_start1_params1, beta2=beta2_start1_params1, tau=tau_start1_params1)
+
+```
+
+```{r}
+set.seed(2222)
+
+k=100000
+alpha_start1<-numeric(k)
+beta1_start1<-numeric(k)
+beta2_start1<-numeric(k)
+tau_start1<-numeric(k)
+
+  alpha_start1[1]=2
+  beta1_start1[1]=1
+  beta2_start1[1]=5
+  tau_start1[1]=7
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start1[i]*sum(y-beta1_start1[i]*x1-beta2_start1[i]*x2))/(n_baseline*tau_start1[i]+0.01), sd=sqrt(1/(n_baseline*tau_start1[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start1[i])*sum(y*x1-alpha_conditional*x1-beta2_start1[i]*x1*x2))/(tau_start1[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start1[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start1[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start1[i+1]=alpha_conditional
+  beta1_start1[i+1]=beta1_conditional
+  beta2_start1[i+1]=beta2_conditional
+  tau_start1[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start1_params2<-alpha_start1[-(1:burn_in)]
+beta1_start1_params2<-beta1_start1[-(1:burn_in)]
+beta2_start1_params2<-beta2_start1[-(1:burn_in)]
+tau_start1_params2<-tau_start1[-(1:burn_in)]
+
+sim1chain2g<-data.frame(alpha=alpha_start1_params2, beta1=beta1_start1_params2, beta2=beta2_start1_params2, tau=tau_start1_params2)
+```
+
+
+```{r}
+set.seed(3333)
+
+k=100000
+alpha_start1<-numeric(k)
+beta1_start1<-numeric(k)
+beta2_start1<-numeric(k)
+tau_start1<-numeric(k)
+
+  alpha_start1[1]=7
+  beta1_start1[1]=3
+  beta2_start1[1]=6
+  tau_start1[1]=5
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start1[i]*sum(y-beta1_start1[i]*x1-beta2_start1[i]*x2))/(n_baseline*tau_start1[i]+0.01), sd=sqrt(1/(n_baseline*tau_start1[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start1[i])*sum(y*x1-alpha_conditional*x1-beta2_start1[i]*x1*x2))/(tau_start1[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start1[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start1[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start1[i+1]=alpha_conditional
+  beta1_start1[i+1]=beta1_conditional
+  beta2_start1[i+1]=beta2_conditional
+  tau_start1[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start1_params3<-alpha_start1[-(1:burn_in)]
+beta1_start1_params3<-beta1_start1[-(1:burn_in)]
+beta2_start1_params3<-beta2_start1[-(1:burn_in)]
+tau_start1_params3<-tau_start1[-(1:burn_in)]
+
+sim1chain3g<-data.frame(alpha=alpha_start1_params3, beta1=beta1_start1_params3, beta2=beta2_start1_params3, tau=tau_start1_params3)
+```
+
+```{r}
+set.seed(4444)
+
+k=100000
+alpha_start1<-numeric(k)
+beta1_start1<-numeric(k)
+beta2_start1<-numeric(k)
+tau_start1<-numeric(k)
+
+  alpha_start1[1]=1
+  beta1_start1[1]=2
+  beta2_start1[1]=4
+  tau_start1[1]=6
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start1[i]*sum(y-beta1_start1[i]*x1-beta2_start1[i]*x2))/(n_baseline*tau_start1[i]+0.01), sd=sqrt(1/(n_baseline*tau_start1[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start1[i])*sum(y*x1-alpha_conditional*x1-beta2_start1[i]*x1*x2))/(tau_start1[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start1[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start1[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start1[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start1[i+1]=alpha_conditional
+  beta1_start1[i+1]=beta1_conditional
+  beta2_start1[i+1]=beta2_conditional
+  tau_start1[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start1_params4<-alpha_start1[-(1:burn_in)]
+beta1_start1_params4<-beta1_start1[-(1:burn_in)]
+beta2_start1_params4<-beta2_start1[-(1:burn_in)]
+tau_start1_params4<-tau_start1[-(1:burn_in)]
+
+sim1chain4g<-data.frame(alpha=alpha_start1_params4, beta1=beta1_start1_params4, beta2=beta2_start1_params4, tau=tau_start1_params4)
+```
+
+```{r}
+chains_g1<-mcmc.list(mcmc(sim1chain1g),mcmc(sim1chain2g),mcmc(sim1chain3g),mcmc(sim1chain4g))
+gelman_rubin_sim1g<-gelman.diag(chains_g1, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g1[,1], main='Alpha')
+traceplot(chains_g1[,2],main='Beta1')
+traceplot(chains_g1[,3],main='Beta2')
+traceplot(chains_g1[,4], main='Tau')
+
+```
+
+
+
+
+
+
+```{r}
+#calculating bias
+bias_alpha_g1=g1_alpha-truealpha
+bias_beta1_g1=g1_beta1-truebeta1
+bias_beta2_g1=g1_beta2-truebeta2
+bias_tau_g1=g1_tau-truetau
+
+
+#calculating S.D.
+sd_alpha_g1=sd(alpha_start1_params1)
+sd_beta1_g1=sd(beta1_start1_params1)
+sd_beta2_g1=sd(beta2_start1_params1)
+sd_tau_g1=sd(tau_start1_params1)
+
+```
+
+```{r}
+pdf('plots_g1')
+par(mfrow=c(2,4))
+hist(alpha_start1_params1,nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(alpha_start1_params1))
+abline(v = truealpha, col="red" )
+hist(beta1_start1_params1,nclass=30, main="Posterior of Beta1", xlab="True value = red line" )
+abline(v = mean(beta1_start1_params1))
+abline(v = truebeta1, col="red" )
+hist(beta2_start1_params1,nclass=30, main="Posterior of Beta2", xlab="True value = red line" )
+abline(v = mean(beta2_start1_params1))
+abline(v = truebeta2, col="red" )
+hist(tau_start1_params1,nclass=30, main="Posterior of Tau", xlab="True value = red line" )
+abline(v = mean(tau_start1_params1))
+abline(v = truetau, col="red" )
+plot(alpha_start1_params1, type='l',main="Chain values of Alpha", xlab="True value = red line")
+abline(h=truealpha, col='red')
+plot(beta1_start1_params1, type='l',main='Chain values of Beta1',xlab='True value = red line')
+abline(h=truebeta1, col='red')
+plot(beta2_start1_params1, type='l', main='Chain values of Beta2', xlab='True value = red line')
+abline(h=truebeta2, col='red')
+plot(tau_start1_params1, type='l', main='Chain values of Tau', xlab='True value = red line')
+abline(h=truetau, col='red')
+dev.off()
+```
+
+
+%%% Simulation 2 %%%
+
+
+```{r}
+set.seed(1111)
+
+k=100000
+alpha_start2<-numeric(k)
+beta1_start2<-numeric(k)
+beta2_start2<-numeric(k)
+tau_start2<-numeric(k)
+
+  alpha_start2[1]=0
+  beta1_start2[1]=0
+  beta2_start2[1]=0
+  tau_start2[1]=10
+
+start_time<-Sys.time()
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start2[i]*sum(y_large-beta1_start2[i]*x1_large-beta2_start2[i]*x2_large))/(n_large*tau_start2[i]+0.01), sd=sqrt(1/(n_large*tau_start2[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start2[i])*sum(y_large*x1_large-alpha_conditional*x1_large-beta2_start2[i]*x1_large*x2_large))/(tau_start2[i]*sum(x1_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x1_large**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start2[i]*sum(x2_large*y_large-beta1_conditional*x1_large*x2_large-alpha_conditional*x2_large))/(tau_start2[i]*sum(x2_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x2_large**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_large/2+1/2, scale=1/(sum(0.5*(y_large-alpha_conditional-beta1_conditional*x1_large-beta2_conditional*x2_large)**2)+2))
+    
+  alpha_start2[i+1]=alpha_conditional
+  beta1_start2[i+1]=beta1_conditional
+  beta2_start2[i+1]=beta2_conditional
+  tau_start2[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start2_params1<-alpha_start2[-(1:burn_in)]
+beta1_start2_params1<-beta1_start2[-(1:burn_in)]
+beta2_start2_params1<-beta2_start2[-(1:burn_in)]
+tau_start2_params1<-tau_start2[-(1:burn_in)]
+
+g2_alpha=mean(alpha_start2[-(1:burn_in)])
+g2_beta1=mean(beta1_start2[-(1:burn_in)])
+g2_beta2=mean(beta2_start2[-(1:burn_in)])
+g2_tau=mean(tau_start2[-(1:burn_in)])
+
+end_time<-Sys.time()
+
+time_g2<-end_time-start_time
+sim2chain1g<-data.frame(alpha=alpha_start2_params1, beta1=beta1_start2_params1, beta2=beta2_start2_params1, tau=tau_start2_params1)
+```
+
+```{r}
+set.seed(2222)
+
+k=100000
+alpha_start2<-numeric(k)
+beta1_start2<-numeric(k)
+beta2_start2<-numeric(k)
+tau_start2<-numeric(k)
+
+  alpha_start2[1]=2
+  beta1_start2[1]=1
+  beta2_start2[1]=5
+  tau_start2[1]=7
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start2[i]*sum(y_large-beta1_start2[i]*x1_large-beta2_start2[i]*x2_large))/(n_large*tau_start2[i]+0.01), sd=sqrt(1/(n_large*tau_start2[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start2[i])*sum(y_large*x1_large-alpha_conditional*x1_large-beta2_start2[i]*x1_large*x2_large))/(tau_start2[i]*sum(x1_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x1_large**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start2[i]*sum(x2_large*y_large-beta1_conditional*x1_large*x2_large-alpha_conditional*x2_large))/(tau_start2[i]*sum(x2_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x2_large**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_large/2+1/2, scale=1/(sum(0.5*(y_large-alpha_conditional-beta1_conditional*x1_large-beta2_conditional*x2_large)**2)+2))
+    
+  alpha_start2[i+1]=alpha_conditional
+  beta1_start2[i+1]=beta1_conditional
+  beta2_start2[i+1]=beta2_conditional
+  tau_start2[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start2_params2<-alpha_start2[-(1:burn_in)]
+beta1_start2_params2<-beta1_start2[-(1:burn_in)]
+beta2_start2_params2<-beta2_start2[-(1:burn_in)]
+tau_start2_params2<-tau_start2[-(1:burn_in)]
+
+sim2chain2g<-data.frame(alpha=alpha_start2_params2, beta1=beta1_start2_params2, beta2=beta2_start2_params2, tau=tau_start2_params2)
+```
+
+
+```{r}
+set.seed(3333)
+
+k=100000
+alpha_start2<-numeric(k)
+beta1_start2<-numeric(k)
+beta2_start2<-numeric(k)
+tau_start2<-numeric(k)
+
+  alpha_start2[1]=7
+  beta1_start2[1]=3
+  beta2_start2[1]=6
+  tau_start2[1]=5
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start2[i]*sum(y_large-beta1_start2[i]*x1_large-beta2_start2[i]*x2_large))/(n_large*tau_start2[i]+0.01), sd=sqrt(1/(n_large*tau_start2[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start2[i])*sum(y_large*x1_large-alpha_conditional*x1_large-beta2_start2[i]*x1_large*x2_large))/(tau_start2[i]*sum(x1_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x1_large**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start2[i]*sum(x2_large*y_large-beta1_conditional*x1_large*x2_large-alpha_conditional*x2_large))/(tau_start2[i]*sum(x2_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x2_large**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_large/2+1/2, scale=1/(sum(0.5*(y_large-alpha_conditional-beta1_conditional*x1_large-beta2_conditional*x2_large)**2)+2))
+    
+  alpha_start2[i+1]=alpha_conditional
+  beta1_start2[i+1]=beta1_conditional
+  beta2_start2[i+1]=beta2_conditional
+  tau_start2[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start2_params3<-alpha_start2[-(1:burn_in)]
+beta1_start2_params3<-beta1_start2[-(1:burn_in)]
+beta2_start2_params3<-beta2_start2[-(1:burn_in)]
+tau_start2_params3<-tau_start2[-(1:burn_in)]
+
+sim2chain3g<-data.frame(alpha=alpha_start2_params3, beta1=beta1_start2_params3, beta2=beta2_start2_params3, tau=tau_start2_params3)
+```
+
+```{r}
+set.seed(4444)
+
+k=100000
+alpha_start2<-numeric(k)
+beta1_start2<-numeric(k)
+beta2_start2<-numeric(k)
+tau_start2<-numeric(k)
+
+  alpha_start2[1]=1
+  beta1_start2[1]=2
+  beta2_start2[1]=4
+  tau_start2[1]=6
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start2[i]*sum(y_large-beta1_start2[i]*x1_large-beta2_start2[i]*x2_large))/(n_large*tau_start2[i]+0.01), sd=sqrt(1/(n_large*tau_start2[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start2[i])*sum(y_large*x1_large-alpha_conditional*x1_large-beta2_start2[i]*x1_large*x2_large))/(tau_start2[i]*sum(x1_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x1_large**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start2[i]*sum(x2_large*y_large-beta1_conditional*x1_large*x2_large-alpha_conditional*x2_large))/(tau_start2[i]*sum(x2_large**2)+0.01),sd=sqrt(1/(tau_start2[i]*sum(x2_large**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_large/2+1/2, scale=1/(sum(0.5*(y_large-alpha_conditional-beta1_conditional*x1_large-beta2_conditional*x2_large)**2)+2))
+    
+  alpha_start2[i+1]=alpha_conditional
+  beta1_start2[i+1]=beta1_conditional
+  beta2_start2[i+1]=beta2_conditional
+  tau_start2[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start2_params4<-alpha_start2[-(1:burn_in)]
+beta1_start2_params4<-beta1_start2[-(1:burn_in)]
+beta2_start2_params4<-beta2_start2[-(1:burn_in)]
+tau_start2_params4<-tau_start2[-(1:burn_in)]
+
+sim2chain4g<-data.frame(alpha=alpha_start2_params4, beta1=beta1_start2_params4, beta2=beta2_start2_params4, tau=tau_start2_params4)
+```
+
+```{r}
+chains_g2<-mcmc.list(mcmc(sim2chain1g),mcmc(sim2chain2g),mcmc(sim2chain3g),mcmc(sim2chain4g))
+gelman_rubin_sim2g<-gelman.diag(chains_g2, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g2[,1], main='Alpha')
+traceplot(chains_g2[,2],main='Beta1')
+traceplot(chains_g2[,3],main='Beta2')
+traceplot(chains_g2[,4], main='Tau')
+
+```
+
+
+```{r}
+#calculating bias
+bias_alpha_g2=g2_alpha-truealpha
+bias_beta1_g2=g2_beta1-truebeta1
+bias_beta2_g2=g2_beta2-truebeta2
+bias_tau_g2=g2_tau-truetau
+
+
+alpha_g2_mcse<-alpha_g2_mcse$se
+beta1_g2_mcse<-beta1_g2_mcse$se
+beta2_g2_mcse<-beta2_g2_mcse$se
+tau_g2_mcse<-tau_g2_mcse$se
+
+#calculating S.D.
+sd_alpha_g2=sd(alpha_start2_params1)
+sd_beta1_g2=sd(beta1_start2_params1)
+sd_beta2_g2=sd(beta2_start2_params1)
+sd_tau_g2=sd(tau_start2_params1)
+
+```
+
+```{r}
+par(mfrow=c(2,4))
+hist(alpha_start2_params1,nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(alpha_start2_params1))
+abline(v = truealpha, col="red" )
+hist(beta1_start2_params1,nclass=30, main="Posterior of Beta1", xlab="True value = red line" )
+abline(v = mean(beta1_start2_params1))
+abline(v = truebeta1, col="red" )
+hist(beta2_start2_params1,nclass=30, main="Posterior of Beta2", xlab="True value = red line" )
+abline(v = mean(beta2_start2_params1))
+abline(v = truebeta2, col="red" )
+hist(tau_start2_params1,nclass=30, main="Posterior of Tau", xlab="True value = red line" )
+abline(v = mean(tau_start2_params1))
+abline(v = truetau, col="red" )
+plot(alpha_start2_params1, type='l',main="Chain values of Alpha", xlab="True value = red line")
+abline(h=truealpha, col='red')
+plot(beta1_start2_params1, type='l',main='Chain values of Beta1',xlab='True value = red line')
+abline(h=truebeta1, col='red')
+plot(beta2_start2_params1, type='l', main='Chain values of Beta2', xlab='True value = red line')
+abline(h=truebeta2, col='red')
+plot(tau_start2_params1, type='l', main='Chain values of Tau', xlab='True value = red line')
+abline(h=truetau, col='red')
+```
+
+
+
+
+%%% Simulation 3 %%%
+
+```{r}
+set.seed(1111)
+
+k=100000
+alpha_start3<-numeric(k)
+beta1_start3<-numeric(k)
+beta2_start3<-numeric(k)
+tau_start3<-numeric(k)
+
+  alpha_start3[1]=4
+  beta1_start3[1]=0
+  beta2_start3[1]=2
+  tau_start3[1]=10
+
+start_time<-Sys.time()
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start3[i]*sum(y-beta1_start3[i]*x1-beta2_start3[i]*x2))/(n_baseline*tau_start3[i]+0.04), sd=sqrt(1/(n_baseline*tau_start3[i]+0.04)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start3[i])*sum(y*x1-alpha_conditional*x1-beta2_start3[i]*x1*x2))/(tau_start3[i]*sum(x1**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x1**2)+0.04)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start3[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start3[i]*sum(x2**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x2**2)+0.04)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start3[i+1]=alpha_conditional
+  beta1_start3[i+1]=beta1_conditional
+  beta2_start3[i+1]=beta2_conditional
+  tau_start3[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start3_params1<-alpha_start3[-(1:burn_in)]
+beta1_start3_params1<-beta1_start3[-(1:burn_in)]
+beta2_start3_params1<-beta2_start3[-(1:burn_in)]
+tau_start3_params1<-tau_start3[-(1:burn_in)]
+
+g3_alpha=mean(alpha_start3_params1)
+g3_beta1=mean(beta1_start3_params1)
+g3_beta2=mean(beta2_start3_params1)
+g3_tau=mean(tau_start3_params1)
+
+end_time<-Sys.time()
+
+time_g3<-end_time-start_time
+
+sim3chain1g<-data.frame(alpha=alpha_start3_params1, beta1=beta1_start3_params1, beta2=beta2_start3_params1, tau=tau_start3_params1)
+
+```
+
+```{r}
+set.seed(2222)
+
+k=100000
+alpha_start3<-numeric(k)
+beta1_start3<-numeric(k)
+beta2_start3<-numeric(k)
+tau_start3<-numeric(k)
+
+  alpha_start3[1]=2
+  beta1_start3[1]=1
+  beta2_start3[1]=5
+  tau_start3[1]=7
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start3[i]*sum(y-beta1_start3[i]*x1-beta2_start3[i]*x2))/(n_baseline*tau_start3[i]+0.04), sd=sqrt(1/(n_baseline*tau_start3[i]+0.04)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start3[i])*sum(y*x1-alpha_conditional*x1-beta2_start3[i]*x1*x2))/(tau_start3[i]*sum(x1**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x1**2)+0.04)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start3[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start3[i]*sum(x2**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x2**2)+0.04)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start3[i+1]=alpha_conditional
+  beta1_start3[i+1]=beta1_conditional
+  beta2_start3[i+1]=beta2_conditional
+  tau_start3[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start3_params2<-alpha_start3[-(1:burn_in)]
+beta1_start3_params2<-beta1_start3[-(1:burn_in)]
+beta2_start3_params2<-beta2_start3[-(1:burn_in)]
+tau_start3_params2<-tau_start3[-(1:burn_in)]
+
+sim3chain2g<-data.frame(alpha=alpha_start3_params2, beta1=beta1_start3_params2, beta2=beta2_start3_params2, tau=tau_start3_params2)
+```
+
+```{r}
+set.seed(3333)
+
+k=100000
+alpha_start3<-numeric(k)
+beta1_start3<-numeric(k)
+beta2_start3<-numeric(k)
+tau_start3<-numeric(k)
+
+  alpha_start3[1]=7
+  beta1_start3[1]=3
+  beta2_start3[1]=6
+  tau_start3[1]=5
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start3[i]*sum(y-beta1_start3[i]*x1-beta2_start3[i]*x2))/(n_baseline*tau_start3[i]+0.04), sd=sqrt(1/(n_baseline*tau_start3[i]+0.04)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start3[i])*sum(y*x1-alpha_conditional*x1-beta2_start3[i]*x1*x2))/(tau_start3[i]*sum(x1**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x1**2)+0.04)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start3[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start3[i]*sum(x2**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x2**2)+0.04)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start3[i+1]=alpha_conditional
+  beta1_start3[i+1]=beta1_conditional
+  beta2_start3[i+1]=beta2_conditional
+  tau_start3[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start3_params3<-alpha_start3[-(1:burn_in)]
+beta1_start3_params3<-beta1_start3[-(1:burn_in)]
+beta2_start3_params3<-beta2_start3[-(1:burn_in)]
+tau_start3_params3<-tau_start3[-(1:burn_in)]
+
+sim3chain3g<-data.frame(alpha=alpha_start3_params3, beta1=beta1_start3_params3, beta2=beta2_start3_params3, tau=tau_start3_params3)
+```
+
+```{r}
+set.seed(4444)
+
+k=100000
+alpha_start3<-numeric(k)
+beta1_start3<-numeric(k)
+beta2_start3<-numeric(k)
+tau_start3<-numeric(k)
+
+  alpha_start3[1]=1
+  beta1_start3[1]=2
+  beta2_start3[1]=4
+  tau_start3[1]=6
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start3[i]*sum(y-beta1_start3[i]*x1-beta2_start3[i]*x2))/(n_baseline*tau_start3[i]+0.04), sd=sqrt(1/(n_baseline*tau_start3[i]+0.04)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start3[i])*sum(y*x1-alpha_conditional*x1-beta2_start3[i]*x1*x2))/(tau_start3[i]*sum(x1**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x1**2)+0.04)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start3[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start3[i]*sum(x2**2)+0.04),sd=sqrt(1/(tau_start3[i]*sum(x2**2)+0.04)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/2, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start3[i+1]=alpha_conditional
+  beta1_start3[i+1]=beta1_conditional
+  beta2_start3[i+1]=beta2_conditional
+  tau_start3[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start3_params4<-alpha_start3[-(1:burn_in)]
+beta1_start3_params4<-beta1_start3[-(1:burn_in)]
+beta2_start3_params4<-beta2_start3[-(1:burn_in)]
+tau_start3_params4<-tau_start3[-(1:burn_in)]
+
+sim3chain4g<-data.frame(alpha=alpha_start3_params4, beta1=beta1_start3_params4, beta2=beta2_start3_params4, tau=tau_start3_params4)
+```
+
+```{r}
+
+chains_g3<-mcmc.list(mcmc(sim3chain1g),mcmc(sim3chain2g),mcmc(sim3chain3g),mcmc(sim3chain4g))
+gelman_rubin_sim3g<-gelman.diag(chains_g3, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g3[,1], main='Alpha')
+traceplot(chains_g3[,2],main='Beta1')
+traceplot(chains_g3[,3],main='Beta2')
+traceplot(chains_g3[,4], main='Tau')
+
+
+```
+
+```{r}
+#calculating bias
+bias_alpha_g3=g3_alpha-truealpha
+bias_beta1_g3=g3_beta1-truebeta1
+bias_beta2_g3=g3_beta2-truebeta2
+bias_tau_g3=g3_tau-truetau
+
+
+#calculating S.D.
+sd_alpha_g3=sd(alpha_start3_params1)
+sd_beta1_g3=sd(beta1_start3_params1)
+sd_beta2_g3=sd(beta2_start3_params1)
+sd_tau_g3=sd(tau_start3_params1)
+
+```
+
+```{r}
+par(mfrow=c(2,4))
+hist(alpha_start3_params1,nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(alpha_start3_params1))
+abline(v = truealpha, col="red" )
+hist(beta1_start3_params1,nclass=30, main="Posterior of Beta1", xlab="True value = red line" )
+abline(v = mean(beta1_start3_params1))
+abline(v = truebeta1, col="red" )
+hist(beta2_start3_params1,nclass=30, main="Posterior of Beta2", xlab="True value = red line" )
+abline(v = mean(beta2_start3_params1))
+abline(v = truebeta2, col="red" )
+hist(tau_start3_params1,nclass=30, main="Posterior of Tau", xlab="True value = red line" )
+abline(v = mean(tau_start3_params1))
+abline(v = truetau, col="red" )
+plot(alpha_start3_params1, type='l',main="Chain values of Alpha", xlab="True value = red line")
+abline(h=truealpha, col='red')
+plot(beta1_start3_params1, type='l',main='Chain values of Beta1',xlab='True value = red line')
+abline(h=truebeta1, col='red')
+plot(beta2_start3_params1, type='l', main='Chain values of Beta2', xlab='True value = red line')
+abline(h=truebeta2, col='red')
+plot(tau_start3_params1, type='l', main='Chain values of Tau', xlab='True value = red line')
+abline(h=truetau, col='red')
+```
+%%% Simulation 4 %%%
+
+```{r}
+set.seed(1111)
+
+k=100000
+alpha_start4<-numeric(k)
+beta1_start4<-numeric(k)
+beta2_start4<-numeric(k)
+tau_start4<-numeric(k)
+
+  alpha_start4[1]=4
+  beta1_start4[1]=0
+  beta2_start4[1]=2
+  tau_start4[1]=10
+
+start_time<-Sys.time()
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start4[i]*sum(y-beta1_start4[i]*x1-beta2_start4[i]*x2))/(n_baseline*tau_start4[i]+0.01), sd=sqrt(1/(n_baseline*tau_start4[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start4[i])*sum(y*x1-alpha_conditional*x1-beta2_start4[i]*x1*x2))/(tau_start4[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start4[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start4[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/4, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start4[i+1]=alpha_conditional
+  beta1_start4[i+1]=beta1_conditional
+  beta2_start4[i+1]=beta2_conditional
+  tau_start4[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start4_params1<-alpha_start4[-(1:burn_in)]
+beta1_start4_params1<-beta1_start4[-(1:burn_in)]
+beta2_start4_params1<-beta2_start4[-(1:burn_in)]
+tau_start4_params1<-tau_start4[-(1:burn_in)]
+
+g4_alpha=mean(alpha_start4_params1)
+g4_beta1=mean(beta1_start4_params1)
+g4_beta2=mean(beta2_start4_params1)
+g4_tau=mean(tau_start4_params1)
+
+end_time<-Sys.time()
+
+time_g4<-end_time-start_time
+
+sim4chain1g<-data.frame(alpha=alpha_start4_params1, beta1=beta1_start4_params1, beta2=beta2_start4_params1, tau=tau_start4_params1)
+```
+
+```{r}
+set.seed(2222)
+
+k=100000
+alpha_start4<-numeric(k)
+beta1_start4<-numeric(k)
+beta2_start4<-numeric(k)
+tau_start4<-numeric(k)
+
+  alpha_start4[1]=2
+  beta1_start4[1]=1
+  beta2_start4[1]=5
+  tau_start4[1]=7
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start4[i]*sum(y-beta1_start4[i]*x1-beta2_start4[i]*x2))/(n_baseline*tau_start4[i]+0.01), sd=sqrt(1/(n_baseline*tau_start4[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start4[i])*sum(y*x1-alpha_conditional*x1-beta2_start4[i]*x1*x2))/(tau_start4[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start4[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start4[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/4, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start4[i+1]=alpha_conditional
+  beta1_start4[i+1]=beta1_conditional
+  beta2_start4[i+1]=beta2_conditional
+  tau_start4[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start4_params2<-alpha_start4[-(1:burn_in)]
+beta1_start4_params2<-beta1_start4[-(1:burn_in)]
+beta2_start4_params2<-beta2_start4[-(1:burn_in)]
+tau_start4_params2<-tau_start4[-(1:burn_in)]
+
+sim4chain2g<-data.frame(alpha=alpha_start4_params2, beta1=beta1_start4_params2, beta2=beta2_start4_params2, tau=tau_start4_params2)
+```
+
+
+```{r}
+set.seed(3333)
+
+k=100000
+alpha_start4<-numeric(k)
+beta1_start4<-numeric(k)
+beta2_start4<-numeric(k)
+tau_start4<-numeric(k)
+
+  alpha_start4[1]=7
+  beta1_start4[1]=3
+  beta2_start4[1]=6
+  tau_start4[1]=5
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start4[i]*sum(y-beta1_start4[i]*x1-beta2_start4[i]*x2))/(n_baseline*tau_start4[i]+0.01), sd=sqrt(1/(n_baseline*tau_start4[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start4[i])*sum(y*x1-alpha_conditional*x1-beta2_start4[i]*x1*x2))/(tau_start4[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start4[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start4[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/4, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start4[i+1]=alpha_conditional
+  beta1_start4[i+1]=beta1_conditional
+  beta2_start4[i+1]=beta2_conditional
+  tau_start4[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start4_params3<-alpha_start4[-(1:burn_in)]
+beta1_start4_params3<-beta1_start4[-(1:burn_in)]
+beta2_start4_params3<-beta2_start4[-(1:burn_in)]
+tau_start4_params3<-tau_start4[-(1:burn_in)]
+
+sim4chain3g<-data.frame(alpha=alpha_start4_params3, beta1=beta1_start4_params3, beta2=beta2_start4_params3, tau=tau_start4_params3)
+```
+
+```{r}
+set.seed(4444)
+
+k=100000
+alpha_start4<-numeric(k)
+beta1_start4<-numeric(k)
+beta2_start4<-numeric(k)
+tau_start4<-numeric(k)
+
+  alpha_start4[1]=1
+  beta1_start4[1]=2
+  beta2_start4[1]=4
+  tau_start4[1]=6
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start4[i]*sum(y-beta1_start4[i]*x1-beta2_start4[i]*x2))/(n_baseline*tau_start4[i]+0.01), sd=sqrt(1/(n_baseline*tau_start4[i]+0.01)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start4[i])*sum(y*x1-alpha_conditional*x1-beta2_start4[i]*x1*x2))/(tau_start4[i]*sum(x1**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x1**2)+0.01)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start4[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start4[i]*sum(x2**2)+0.01),sd=sqrt(1/(tau_start4[i]*sum(x2**2)+0.01)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1/4, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start4[i+1]=alpha_conditional
+  beta1_start4[i+1]=beta1_conditional
+  beta2_start4[i+1]=beta2_conditional
+  tau_start4[i+1]=tau_conditional
+}
+burn_in=5000
+
+alpha_start4_params4<-alpha_start4[-(1:burn_in)]
+beta1_start4_params4<-beta1_start4[-(1:burn_in)]
+beta2_start4_params4<-beta2_start4[-(1:burn_in)]
+tau_start4_params4<-tau_start4[-(1:burn_in)]
+
+sim4chain4g<-data.frame(alpha=alpha_start4_params4, beta1=beta1_start4_params4, beta2=beta2_start4_params4, tau=tau_start4_params4)
+```
+
+```{r}
+chains_g4<-mcmc.list(mcmc(sim4chain1g),mcmc(sim4chain2g),mcmc(sim4chain3g),mcmc(sim4chain4g))
+gelman_rubin_sim4g<-gelman.diag(chains_g4, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g4[,1], main='Alpha')
+traceplot(chains_g4[,2],main='Beta1')
+traceplot(chains_g4[,3],main='Beta2')
+traceplot(chains_g4[,4], main='Tau')
+```
+
+```{r}
+#calculating bias
+bias_alpha_g4=g4_alpha-truealpha
+bias_beta1_g4=g4_beta1-truebeta1
+bias_beta2_g4=g4_beta2-truebeta2
+bias_tau_g4=g4_tau-truetau
+
+
+#calculating S.D.
+sd_alpha_g4=sd(alpha_start4_params1)
+sd_beta1_g4=sd(beta1_start4_params1)
+sd_beta2_g4=sd(beta2_start4_params1)
+sd_tau_g4=sd(tau_start4_params1)
+
+```
+
+```{r}
+pdf('plots_g4')
+par(mfrow=c(2,4))
+hist(alpha_start4_params1,nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(alpha_start4_params1))
+abline(v = truealpha, col="red" )
+hist(beta1_start4_params1,nclass=30, main="Posterior of Beta1", xlab="True value = red line" )
+abline(v = mean(beta1_start4_params1))
+abline(v = truebeta1, col="red" )
+hist(beta2_start4_params1,nclass=30, main="Posterior of Beta2", xlab="True value = red line" )
+abline(v = mean(beta2_start4_params1))
+abline(v = truebeta2, col="red" )
+hist(tau_start4_params1,nclass=30, main="Posterior of Tau", xlab="True value = red line" )
+abline(v = mean(tau_start4_params1))
+abline(v = truetau, col="red" )
+plot(alpha_start4_params1, type='l',main="Chain values of Alpha", xlab="True value = red line")
+abline(h=truealpha, col='red')
+plot(beta1_start4_params1, type='l',main='Chain values of Beta1',xlab='True value = red line')
+abline(h=truebeta1, col='red')
+plot(beta2_start4_params1, type='l', main='Chain values of Beta2', xlab='True value = red line')
+abline(h=truebeta2, col='red')
+plot(tau_start4_params1, type='l', main='Chain values of Tau', xlab='True value = red line')
+abline(h=truetau, col='red')
+dev.off()
+
+```
+%%% Simulation 5 %%%
+
+```{r}
+set.seed(1111)
+
+k=100000
+alpha_start5<-numeric(k)
+beta1_start5<-numeric(k)
+beta2_start5<-numeric(k)
+tau_start5<-numeric(k)
+
+  alpha_start5[1]=4
+  beta1_start5[1]=0
+  beta2_start5[1]=2
+  tau_start5[1]=10
+
+start_time<-Sys.time()
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start5[i]*sum(y-beta1_start5[i]*x1-beta2_start5[i]*x2))/(n_baseline*tau_start5[i]+1/225), sd=sqrt(1/(n_baseline*tau_start5[i]+1/225)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start5[i])*sum(y*x1-alpha_conditional*x1-beta2_start5[i]*x1*x2))/(tau_start5[i]*sum(x1**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x1**2)+1/225)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start5[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start5[i]*sum(x2**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x2**2)+1/225)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start5[i+1]=alpha_conditional
+  beta1_start5[i+1]=beta1_conditional
+  beta2_start5[i+1]=beta2_conditional
+  tau_start5[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start5_params1<-alpha_start5[-(1:burn_in)]
+beta1_start5_params1<-beta1_start5[-(1:burn_in)]
+beta2_start5_params1<-beta2_start5[-(1:burn_in)]
+tau_start5_params1<-tau_start5[-(1:burn_in)]
+
+g5_alpha=mean(alpha_start5_params1)
+g5_beta1=mean(beta1_start5_params1)
+g5_beta2=mean(beta2_start5_params1)
+g5_tau=mean(tau_start5_params1)
+
+end_time<-Sys.time()
+
+time_g5<-end_time-start_time
+
+sim5chain1g<-data.frame(alpha=alpha_start5_params1, beta1=beta1_start5_params1, beta2=beta2_start5_params1, tau=tau_start5_params1)
+```
+
+```{r}
+set.seed(2222)
+
+k=100000
+alpha_start5<-numeric(k)
+beta1_start5<-numeric(k)
+beta2_start5<-numeric(k)
+tau_start5<-numeric(k)
+
+  alpha_start5[1]=2
+  beta1_start5[1]=1
+  beta2_start5[1]=5
+  tau_start5[1]=7
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start5[i]*sum(y-beta1_start5[i]*x1-beta2_start5[i]*x2))/(n_baseline*tau_start5[i]+1/225), sd=sqrt(1/(n_baseline*tau_start5[i]+1/225)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start5[i])*sum(y*x1-alpha_conditional*x1-beta2_start5[i]*x1*x2))/(tau_start5[i]*sum(x1**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x1**2)+1/225)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start5[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start5[i]*sum(x2**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x2**2)+1/225)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start5[i+1]=alpha_conditional
+  beta1_start5[i+1]=beta1_conditional
+  beta2_start5[i+1]=beta2_conditional
+  tau_start5[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start5_params2<-alpha_start5[-(1:burn_in)]
+beta1_start5_params2<-beta1_start5[-(1:burn_in)]
+beta2_start5_params2<-beta2_start5[-(1:burn_in)]
+tau_start5_params2<-tau_start5[-(1:burn_in)]
+
+sim5chain2g<-data.frame(alpha=alpha_start5_params2, beta1=beta1_start5_params2, beta2=beta2_start5_params2, tau=tau_start5_params2)
+```
+
+```{r}
+set.seed(3333)
+
+k=100000
+alpha_start5<-numeric(k)
+beta1_start5<-numeric(k)
+beta2_start5<-numeric(k)
+tau_start5<-numeric(k)
+
+  alpha_start5[1]=7
+  beta1_start5[1]=3
+  beta2_start5[1]=6
+  tau_start5[1]=5
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start5[i]*sum(y-beta1_start5[i]*x1-beta2_start5[i]*x2))/(n_baseline*tau_start5[i]+1/225), sd=sqrt(1/(n_baseline*tau_start5[i]+1/225)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start5[i])*sum(y*x1-alpha_conditional*x1-beta2_start5[i]*x1*x2))/(tau_start5[i]*sum(x1**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x1**2)+1/225)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start5[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start5[i]*sum(x2**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x2**2)+1/225)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start5[i+1]=alpha_conditional
+  beta1_start5[i+1]=beta1_conditional
+  beta2_start5[i+1]=beta2_conditional
+  tau_start5[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start5_params3<-alpha_start5[-(1:burn_in)]
+beta1_start5_params3<-beta1_start5[-(1:burn_in)]
+beta2_start5_params3<-beta2_start5[-(1:burn_in)]
+tau_start5_params3<-tau_start5[-(1:burn_in)]
+
+sim5chain3g<-data.frame(alpha=alpha_start5_params3, beta1=beta1_start5_params3, beta2=beta2_start5_params3, tau=tau_start5_params3)
+```
+
+```{r}
+set.seed(4444)
+
+k=100000
+alpha_start5<-numeric(k)
+beta1_start5<-numeric(k)
+beta2_start5<-numeric(k)
+tau_start5<-numeric(k)
+
+  alpha_start5[1]=1
+  beta1_start5[1]=2
+  beta2_start5[1]=4
+  tau_start5[1]=6
+
+  for (i in 1:k){
+    
+    alpha_conditional<-rnorm(1, mean=(tau_start5[i]*sum(y-beta1_start5[i]*x1-beta2_start5[i]*x2))/(n_baseline*tau_start5[i]+1/225), sd=sqrt(1/(n_baseline*tau_start5[i]+1/225)))
+    
+    beta1_conditional<-rnorm(1, mean=((tau_start5[i])*sum(y*x1-alpha_conditional*x1-beta2_start5[i]*x1*x2))/(tau_start5[i]*sum(x1**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x1**2)+1/225)))
+    
+    beta2_conditional<-rnorm(1, mean=(tau_start5[i]*sum(x2*y-beta1_conditional*x1*x2-alpha_conditional*x2))/(tau_start5[i]*sum(x2**2)+1/225),sd=sqrt(1/(tau_start5[i]*sum(x2**2)+1/225)))
+    
+    tau_conditional<-rgamma(1, shape=n_baseline/2+1, scale=1/(sum(0.5*(y-alpha_conditional-beta1_conditional*x1-beta2_conditional*x2)**2)+2))
+    
+  alpha_start5[i+1]=alpha_conditional
+  beta1_start5[i+1]=beta1_conditional
+  beta2_start5[i+1]=beta2_conditional
+  tau_start5[i+1]=tau_conditional
+}
+burn_in=5000
+
+
+alpha_start5_params4<-alpha_start5[-(1:burn_in)]
+beta1_start5_params4<-beta1_start5[-(1:burn_in)]
+beta2_start5_params4<-beta2_start5[-(1:burn_in)]
+tau_start5_params4<-tau_start5[-(1:burn_in)]
+
+sim5chain4g<-data.frame(alpha=alpha_start5_params4, beta1=beta1_start5_params4, beta2=beta2_start5_params4, tau=tau_start5_params4)
+```
+
+```{r}
+chains_g5<-mcmc.list(mcmc(sim5chain1g),mcmc(sim5chain2g),mcmc(sim5chain3g),mcmc(sim5chain4g))
+gelman_rubin_sim5g<-gelman.diag(chains_g5, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g5[,1], main='Alpha')
+traceplot(chains_g5[,2],main='Beta1')
+traceplot(chains_g5[,3],main='Beta2')
+traceplot(chains_g5[,4], main='Tau')
+```
+
+
+```{r}
+#calculating bias
+bias_alpha_g5=g5_alpha-truealpha
+bias_beta1_g5=g5_beta1-truebeta1
+bias_beta2_g5=g5_beta2-truebeta2
+bias_tau_g5=g5_tau-truetau
+
+#calculating S.D.
+sd_alpha_g5=sd(alpha_start5_params1)
+sd_beta1_g5=sd(beta1_start5_params1)
+sd_beta2_g5=sd(beta2_start5_params1)
+sd_tau_g5=sd(tau_start5_params1)
+
+```
+
+```{r}
+pdf('plots_g5')
+par(mfrow=c(2,4))
+hist(alpha_start5_params1,nclass=30, main="Posterior of Alpha", xlab="True value = red line" )
+abline(v = mean(alpha_start5_params1))
+abline(v = truealpha, col="red" )
+hist(beta1_start5_params1,nclass=30, main="Posterior of Beta1", xlab="True value = red line" )
+abline(v = mean(beta1_start5_params1))
+abline(v = truebeta1, col="red" )
+hist(beta2_start5_params1,nclass=30, main="Posterior of Beta2", xlab="True value = red line" )
+abline(v = mean(beta2_start5_params1))
+abline(v = truebeta2, col="red" )
+hist(tau_start5_params1,nclass=30, main="Posterior of Tau", xlab="True value = red line" )
+abline(v = mean(tau_start5_params1))
+abline(v = truetau, col="red" )
+plot(alpha_start5_params1, type='l',main="Chain values of Alpha", xlab="True value = red line")
+abline(h=truealpha, col='red')
+plot(beta1_start5_params1, type='l',main='Chain values of Beta1',xlab='True value = red line')
+abline(h=truebeta1, col='red')
+plot(beta2_start5_params1, type='l', main='Chain values of Beta2', xlab='True value = red line')
+abline(h=truebeta2, col='red')
+plot(tau_start5_params1, type='l', main='Chain values of Tau', xlab='True value = red line')
+abline(h=truetau, col='red')
+dev.off()
+```
+
+```{r}
+#Lollipop Plots https://www.geeksforgeeks.org/r-language/show-multiple-plots-from-ggplot-on-one-page-in-r/
+bias_data_alphag<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_alpha_g1,2),round(bias_alpha_g2,2),round(bias_alpha_g3,2),round(bias_alpha_g4,2),round(bias_alpha_g5,2)))
+bias_data_beta1g<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta1_g1,2),round(bias_beta1_g2,2),round(bias_beta1_g3,2),round(bias_beta1_g4,2),round(bias_beta1_g5,2)))
+bias_data_beta2g<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta2_g1,2),round(bias_beta2_g2,2),round(bias_beta2_g3,2),round(bias_beta2_g4,2),round(bias_beta2_g5,2)))
+bias_data_taug<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_tau_g1,2),round(bias_tau_g2,2),round(bias_tau_g3,2),round(bias_tau_g4,2),round(bias_tau_g5,2)))
+library(ggplot2)
+library(cowplot)
+library(patchwork)
+library(gridExtra)
+bias_alphag<-ggplot(bias_data_alphag, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkred',size=2)+ggtitle('Alpha')
+bias_beta1g<-ggplot(bias_data_beta1g, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkblue',size=2)+ggtitle('Beta1')
+bias_beta2g<-ggplot(bias_data_beta2g, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='darkgreen',size=2)+ggtitle('Beta2')
+bias_taug<-ggplot(bias_data_taug, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(color='magenta',size=2)+ggtitle('Tau')
+
+
+
+sd_data_alphag<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_alpha_g1,2),round(sd_alpha_g2,2),round(sd_alpha_g3,2),round(sd_alpha_g4,2),round(sd_alpha_g5,2)))
+sd_data_beta1g<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta1_g1,2),round(sd_beta1_g2,2),round(sd_beta1_g3,2),round(sd_beta1_g4,2),round(sd_beta1_g5,2)))
+sd_data_beta2g<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta2_g1,2),round(sd_beta2_g2,2),round(sd_beta2_g3,2),round(sd_beta2_g4,2),round(sd_beta2_g5,2)))
+sd_data_taug<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_tau_g1,2),round(sd_tau_g2,2),round(sd_tau_g3,2),round(sd_tau_g4,2),round(sd_tau_g5,2)))
+
+sd_alphag<-ggplot(sd_data_alphag, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkred',size=2)
+sd_beta1g<-ggplot(sd_data_beta1g, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkblue',size=2)
+sd_beta2g<-ggplot(sd_data_beta2g, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='darkgreen',size=2)
+sd_taug<-ggplot(sd_data_taug, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(color='magenta',size=2)
+grid.arrange(sd_alphag, sd_beta1g, sd_beta2g, sd_taug, ncol=2, top='Standard Deviation Estimates from Gibbs Sampler')
+
+
+
+
+
+
+results_g<-grid.arrange(bias_alphag,bias_beta1g,bias_beta2g,bias_taug,sd_alphag,sd_beta1g,sd_beta2g,sd_taug,ncol=4)
+ggsave2('results_g.pdf',plot=results_g,,width=10,height=4.2)
+
+```
+
+
+
+
+%%% Gibbs Sampler R package %%%
+
+```{r}
+install.packages('MCMCpack')
+```
+
+
+%%% Simulation 1 %%%
+```{r}
+library(MCMCpack)
+start_time<-Sys.time()
+gibbs_sampler1<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=1111, b0=0, B0=0.01, c0=1, d0=1)
+res_g1=as.mcmc(gibbs_sampler1)
+summary(res_g1)
+end_time<-Sys.time()
+time_resg1<-end_time-start_time
+par(mfrow=c(2,4))
+hist(res_g1[,1], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_g1[,2], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_g1[,3], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/res_g1[,4], main='Posterior of Tau', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_g1[,1],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_g1[,2],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_g1[,3],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/res_g1[,4],main='Chain values of Tau', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+
+```{r}
+gibbs_sampler1_2<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=2222, b0=0, B0=0.01, c0=1, d0=1)
+res_g1_2=as.mcmc(gibbs_sampler1_2)
+```
+
+```{r}
+gibbs_sampler1_3<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=3333, b0=0, B0=0.01, c0=1, d0=1)
+res_g1_3=as.mcmc(gibbs_sampler1_3)
+```
+
+```{r}
+gibbs_sampler1_4<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=4444, b0=0, B0=0.01, c0=1, d0=1)
+res_g1_4=as.mcmc(gibbs_sampler1_4)
+```
+
+```{r}
+chains_g1r<-mcmc.list(res_g1, res_g1_2, res_g1_3, res_g1_4)
+gelman_rubin_g1r<-gelman.diag(chains_g1r, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g1r[,1], main='Alpha')
+traceplot(chains_g1r[,2],main='Beta1')
+traceplot(chains_g1r[,3],main='Beta2')
+traceplot(chains_g1r[,4], main='Tau')
+```
+
+
+
+```{r}
+res_alpha_g1<-mean(res_g1[,1])
+res_beta1_g1<-mean(res_g1[,2])
+res_beta2_g1<-mean(res_g1[,3])
+res_tau_g1<-mean(1/res_g1[,4])
+
+#calculating bias
+bias_alpha_res_g1=res_alpha_g1-truealpha
+bias_beta1_res_g1=res_beta1_g1-truebeta1
+bias_beta2_res_g1=res_beta2_g1-truebeta2
+bias_tau_res_g1=res_tau_g1-truetau
+
+
+#calculating S.D.
+sd_alpha_res_g1=sd(res_g1[,1])
+sd_beta1_res_g1=sd(res_g1[,2])
+sd_beta2_res_g1=sd(res_g1[,3])
+sd_tau_res_g1=sd(1/res_g1[,4])
+
+```
+
+
+%%% Simulation 2 %%%
+
+
+```{r}
+library(MCMCpack)
+start_time<-Sys.time()
+gibbs_sampler2<-MCMCregress(y_large~x1_large+x2_large, data=data_large, burnin=5000, mcmc=100000, seed=1111, b0=0, B0=0.01, c0=1, d0=1)
+res_g2=as.mcmc(gibbs_sampler2)
+summary(res_g2)
+end_time<-Sys.time()
+time_resg2<-end_time-start_time
+
+par(mfrow=c(2,4))
+hist(res_g2[,1], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_g2[,2], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_g2[,3], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(res_g2[,4], main='Posterior of Tau', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_g2[,1],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_g2[,2],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_g2[,3],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/res_g2[,4],main='Chain values of Tau', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+
+```{r}
+gibbs_sampler2_2<-MCMCregress(y_large~x1_large+x2_large, data=data_large, burnin=5000, mcmc=100000, seed=2222, b0=0, B0=0.01, c0=1, d0=1)
+res_g2_2=as.mcmc(gibbs_sampler2_2)
+```
+
+```{r}
+gibbs_sampler2_3<-MCMCregress(y_large~x1_large+x2_large, data=data_large, burnin=5000, mcmc=100000, seed=3333, b0=0, B0=0.01, c0=1, d0=1)
+res_g2_3=as.mcmc(gibbs_sampler2_3)
+```
+
+```{r}
+gibbs_sampler2_4<-MCMCregress(y_large~x1_large+x2_large, data=data_large, burnin=5000, mcmc=100000, seed=4444, b0=0, B0=0.01, c0=1, d0=1)
+res_g2_4=as.mcmc(gibbs_sampler2_4)
+```
+
+```{r}
+chains_g2r<-mcmc.list(res_g2, res_g2_2, res_g2_3, res_g2_4)
+gelman_rubin_g2r<-gelman.diag(chains_g2r, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g2r[,1], main='Alpha')
+traceplot(chains_g2r[,2],main='Beta1')
+traceplot(chains_g2r[,3],main='Beta2')
+traceplot(chains_g2r[,4], main='Tau')
+```
+
+
+
+```{r}
+res_alpha_g2<-mean(res_g2[,1])
+res_beta1_g2<-mean(res_g2[,2])
+res_beta2_g2<-mean(res_g2[,3])
+res_tau_g2<-mean(1/res_g2[,4])
+
+#calculating bias
+bias_alpha_res_g2=res_alpha_g2-truealpha
+bias_beta1_res_g2=res_beta1_g2-truebeta1
+bias_beta2_res_g2=res_beta2_g2-truebeta2
+bias_tau_res_g2=res_tau_g2-truetau
+
+
+
+alpha_res_g2_mcse<-alpha_res_g2_mcse$se
+beta1_res_g2_mcse<-beta1_res_g2_mcse$se
+beta2_res_g2_mcse<-beta2_res_g2_mcse$se
+tau_res_g2_mcse<-tau_res_g2_mcse$se
+
+#calculating S.D.
+sd_alpha_res_g2=sd(res_g2[,1])
+sd_beta1_res_g2=sd(res_g2[,2])
+sd_beta2_res_g2=sd(res_g2[,3])
+sd_tau_res_g2=sd(1/res_g2[,4])
+
+
+```
+%%% Simulation 3 %%%
+```{r}
+library(MCMCpack)
+start_time<-Sys.time()
+gibbs_sampler3<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=1111, b0=0, B0=0.04, c0=1, d0=1)
+res_g3=as.mcmc(gibbs_sampler3)
+summary(res_g3)
+end_time<-Sys.time()
+time_resg3<-end_time-start_time
+
+par(mfrow=c(2,4))
+hist(res_g3[,1], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_g3[,2], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_g3[,3], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/res_g3[,4], main='Posterior of Tau', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_g3[,1],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_g3[,2],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_g3[,3],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/res_g3[,4],main='Chain values of Tau', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+```{r}
+gibbs_sampler3_2<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=2222, b0=0, B0=0.04, c0=1, d0=1)
+res_g3_2=as.mcmc(gibbs_sampler3_2)
+```
+
+```{r}
+gibbs_sampler3_3<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=3333, b0=0, B0=0.04, c0=1, d0=1)
+res_g3_3=as.mcmc(gibbs_sampler3_3)
+```
+
+```{r}
+gibbs_sampler3_4<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=4444, b0=0, B0=0.04, c0=1, d0=1)
+res_g3_4=as.mcmc(gibbs_sampler3_4)
+```
+
+```{r}
+chains_g3r<-mcmc.list(res_g3, res_g3_2, res_g3_3, res_g3_4)
+gelman_rubin_g3r<-gelman.diag(chains_g3r, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g3r[,1], main='Alpha')
+traceplot(chains_g3r[,2],main='Beta1')
+traceplot(chains_g3r[,3],main='Beta2')
+traceplot(chains_g3r[,4], main='Tau')
+```
+
+```{r}
+res_alpha_g3<-mean(res_g3[,1])
+res_beta1_g3<-mean(res_g3[,2])
+res_beta2_g3<-mean(res_g3[,3])
+res_tau_g3<-mean(1/res_g3[,4])
+
+#calculating bias
+bias_alpha_res_g3=res_alpha_g3-truealpha
+bias_beta1_res_g3=res_beta1_g3-truebeta1
+bias_beta2_res_g3=res_beta2_g3-truebeta2
+bias_tau_res_g3=res_tau_g3-truetau
+
+library(mcmcse)
+alpha_res_g3_mcse<-mcse(res_g3[,1])
+beta1_res_g3_mcse<-mcse(res_g3[,2])
+beta2_res_g3_mcse<-mcse(res_g3[,3])
+tau_res_g3_mcse<-mcse(1/res_g3[,4])
+
+alpha_res_g3_mcse<-alpha_res_g3_mcse$se
+beta1_res_g3_mcse<-beta1_res_g3_mcse$se
+beta2_res_g3_mcse<-beta2_res_g3_mcse$se
+tau_res_g3_mcse<-tau_res_g3_mcse$se
+
+#calculating S.D.
+sd_alpha_res_g3=sd(res_g3[,1])
+sd_beta1_res_g3=sd(res_g3[,2])
+sd_beta2_res_g3=sd(res_g3[,3])
+sd_tau_res_g3=sd(1/res_g3[,4])
+
+#calculating precision of 95% credible intervals
+alpha_precision_res_g3<-quantile(res_g3[,1],0.975)-quantile(res_g3[,1],0.025)
+beta1_precision_res_g3<-quantile(res_g3[,2],0.975)-quantile(res_g3[,2], 0.025)
+beta2_precision_res_g3<-quantile(res_g3[,3],0.975)-quantile(res_g3[,3],0.025)
+tau_precision_res_g3<-quantile(1/res_g3[,4], 0.975)-quantile(1/res_g3[,4], 0.025)
+```
+%%% Simulation 4 %%%
+```{r}
+library(MCMCpack)
+start_time<-Sys.time()
+gibbs_sampler4<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=1111, b0=0, B0=0.01, c0=0.5, d0=1)
+res_g4=as.mcmc(gibbs_sampler4)
+summary(res_g4)
+end_time<-Sys.time()
+time_resg4<-end_time-start_time
+
+par(mfrow=c(2,4))
+hist(res_g4[,1], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_g4[,2], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_g4[,3], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/res_g4[,4], main='Posterior of Tau', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_g4[,1],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_g4[,2],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_g4[,3],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/res_g4[,4],main='Chain values of Tau', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+
+```{r}
+gibbs_sampler4_2<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=2222, b0=0, B0=0.01, c0=0.5, d0=1)
+res_g4_2=as.mcmc(gibbs_sampler4_2)
+```
+
+
+```{r}
+gibbs_sampler4_3<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=3333, b0=0, B0=0.01, c0=0.5, d0=1)
+res_g4_3=as.mcmc(gibbs_sampler4_3)
+```
+
+```{r}
+gibbs_sampler4_4<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=4444, b0=0, B0=0.01, c0=0.5, d0=1)
+res_g4_4=as.mcmc(gibbs_sampler4_4)
+```
+
+```{r}
+chains_g4r<-mcmc.list(res_g4,res_g4_2, res_g4_3, res_g4_4)
+gelman_rubin_g4r<-gelman.diag(chains_g4r, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g4r[,1], main='Alpha')
+traceplot(chains_g4r[,2],main='Beta1')
+traceplot(chains_g4r[,3],main='Beta2')
+traceplot(chains_g4r[,4], main='Tau')
+```
+
+
+```{r}
+res_alpha_g4<-mean(res_g4[,1])
+res_beta1_g4<-mean(res_g4[,2])
+res_beta2_g4<-mean(res_g4[,3])
+res_tau_g4<-mean(1/res_g4[,4])
+
+#calculating bias
+bias_alpha_res_g4=res_alpha_g4-truealpha
+bias_beta1_res_g4=res_beta1_g4-truebeta1
+bias_beta2_res_g4=res_beta2_g4-truebeta2
+bias_tau_res_g4=res_tau_g4-truetau
+
+
+
+#calculating S.D.
+sd_alpha_res_g4=sd(res_g4[,1])
+sd_beta1_res_g4=sd(res_g4[,2])
+sd_beta2_res_g4=sd(res_g4[,3])
+sd_tau_res_g4=sd(1/res_g4[,4])
+
+
+```
+
+
+%%% Simulation 5 %%%
+
+```{r}
+library(MCMCpack)
+start_time<-Sys.time()
+gibbs_sampler5<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=1111, b0=0, B0=0.01, c0=2, d0=1)
+res_g5=as.mcmc(gibbs_sampler5)
+summary(res_g5)
+end_time<-Sys.time()
+time_resg5<-end_time-start_time
+
+par(mfrow=c(2,4))
+hist(res_g5[,1], main='Posterior of Alpha', xlab='Red line = true value')
+abline(v=truealpha, col='red')
+hist(res_g5[,2], main='Posterior of Beta1', xlab='Red line = true value')
+abline(v=truebeta1, col='red')
+hist(res_g5[,3], main='Posterior of Beta2', xlab='Red line = true value')
+abline(v=truebeta2, col='red')
+hist(1/res_g5[,4], main='Posterior of Tau', xlab='Red line = true value')
+abline(v=truetau, col='red')
+traceplot(res_g5[,1],main='Chain values of Alpha', xlab='Red line = true value')
+abline(h = truealpha, col="red" )
+traceplot(res_g5[,2],main='Chain values of Beta1', xlab='Red line = true value')
+abline(h = truebeta1, col="red" )
+traceplot(res_g5[,3],main='Chain values of Beta2', xlab='Red line = true value')
+abline(h = truebeta2, col="red" )
+traceplot(1/res_g5[,4],main='Chain values of Tau', xlab='Red line = true value')
+abline(h = truetau, col="red" )
+```
+```{r}
+res_alpha_g5<-mean(res_g5[,1])
+res_beta1_g5<-mean(res_g5[,2])
+res_beta2_g5<-mean(res_g5[,3])
+res_tau_g5<-mean(1/res_g5[,4])
+
+#calculating bias
+bias_alpha_res_g5=res_alpha_g5-truealpha
+bias_beta1_res_g5=res_beta1_g5-truebeta1
+bias_beta2_res_g5=res_beta2_g5-truebeta2
+bias_tau_res_g5=res_tau_g5-truetau
+
+
+#calculating S.D.
+sd_alpha_res_g5=sd(res_g5[,1])
+sd_beta1_res_g5=sd(res_g5[,2])
+sd_beta2_res_g5=sd(res_g5[,3])
+sd_tau_res_g5=sd(1/res_g5[,4])
+
+
+```
+
+```{r}
+gibbs_sampler5_2<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=2222, b0=0, B0=0.01, c0=2, d0=1)
+res_g5_2=as.mcmc(gibbs_sampler5_2)
+```
+
+
+```{r}
+gibbs_sampler5_3<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=3333, b0=0, B0=0.01, c0=2, d0=1)
+res_g5_3=as.mcmc(gibbs_sampler5_3)
+```
+
+```{r}
+gibbs_sampler5_4<-MCMCregress(y~x1+x2, data=data_baseline, burnin=5000, mcmc=100000, seed=4444, b0=0, B0=0.01, c0=2, d0=1)
+res_g5_4=as.mcmc(gibbs_sampler5_4)
+```
+
+```{r}
+chains_g5r<-mcmc.list(res_g5,res_g5_2, res_g5_3, res_g5_4)
+gelman_rubin_g5r<-gelman.diag(chains_g5r, confidence=0.95, transform=FALSE)
+par(mfrow=c(2,2))
+traceplot(chains_g5r[,1], main='Alpha')
+traceplot(chains_g5r[,2],main='Beta1')
+traceplot(chains_g5r[,3],main='Beta2')
+traceplot(chains_g5r[,4], main='Sigma2')
+```
+
+
+```{r}
+bias_data_alpharesg<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_alpha_res_g1,2),round(bias_alpha_res_g2,2),round(bias_alpha_res_g3,2),round(bias_alpha_res_g4,2),round(bias_alpha_res_g5,2)))
+bias_data_beta1resg<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta1_res_g1,2),round(bias_beta1_res_g2,2),round(bias_beta1_res_g3,2),round(bias_beta1_res_g4,2),round(bias_beta1_res_g5,2)))
+bias_data_beta2resg<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_beta2_res_g1,2),round(bias_beta2_res_g2,2),round(bias_beta2_res_g3,2),round(bias_beta2_res_g4,2),round(bias_beta2_res_g5,2)))
+bias_data_restaug<-data.frame(Simulation=c('1','2','3','4','5'),Bias=c(round(bias_tau_res_g1,2),round(bias_tau_res_g2,2),round(bias_tau_res_g3,2),round(bias_tau_res_g4,2),round(bias_tau_res_g5,2)))
+library(ggplot2)
+library(cowplot)
+library(patchwork)
+library(gridExtra)
+bias_alpharesg<-ggplot(bias_data_alpharesg, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(size=1.5,color='darkred')+ggtitle('Alpha')
+bias_beta1resg<-ggplot(bias_data_beta1resg, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(size=1.5,color='darkblue')+ggtitle('Beta1')
+bias_beta2resg<-ggplot(bias_data_beta2resg, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(size=1.5,color='darkgreen')+ggtitle('Beta2')
+bias_tauresg<-ggplot(bias_data_restaug, aes(x=Simulation, y=Bias))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=Bias))+geom_point(size=1.5,color='magenta')+ggtitle('Tau')
+
+
+
+
+sd_data_alpharesg<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_alpha_res_g1,2),round(sd_alpha_res_g2,2),round(sd_alpha_res_g3,2),round(sd_alpha_res_g4,2),round(sd_alpha_res_g5,2)))
+sd_data_beta1resg<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta1_res_g1,2),round(sd_beta1_res_g2,2),round(sd_beta1_res_g3,2),round(sd_beta1_res_g4,2),round(sd_beta1_res_g5,2)))
+sd_data_beta2resg<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_beta2_res_g1,2),round(sd_beta2_res_g2,2),round(sd_beta2_res_g3,2),round(sd_beta2_res_g4,2),round(sd_beta2_res_g5,2)))
+sd_data_tauresg<-data.frame(Simulation=c('1','2','3','4','5'),SD=c(round(sd_tau_res_g1,2),round(sd_tau_res_g2,2),round(sd_tau_res_g3,2),round(sd_tau_res_g4,2),round(sd_tau_res_g5,2)))
+
+sd_alpharesg<-ggplot(sd_data_alpharesg, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(size=2,color='darkred')
+sd_beta1resg<-ggplot(sd_data_beta1resg, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(size=2,color='darkblue')
+sd_beta2resg<-ggplot(sd_data_beta2resg, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(size=2,color='darkgreen')
+sd_tauresg<-ggplot(sd_data_tauresg, aes(x=Simulation, y=SD))+geom_segment(aes(x=Simulation,xend=Simulation,y=0,yend=SD))+geom_point(size=2, color='magenta')
+
+
+
+
+
+
+
+
+
+
+
+results_gr<-grid.arrange(bias_alpharesg,bias_beta1resg,bias_beta2resg,bias_tauresg, sd_alpharesg, sd_beta1resg,sd_beta2resg,sd_tauresg,ncol=4)
+ggsave2('results_resg.pdf',plot=results_gr,width=10,height=4.2)
+```
+
+
